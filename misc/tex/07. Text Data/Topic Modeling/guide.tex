@@ -1,0 +1,259 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes,arrows.meta,positioning,calc,decorations.pathreplacing}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage{hyperref}
+
+\definecolor{primary}{HTML}{1565C0}
+\definecolor{secondary}{HTML}{2E7D32}
+\definecolor{accent}{HTML}{E65100}
+\definecolor{codebg}{HTML}{F5F5F5}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebg},
+  keywordstyle=\color{primary}\bfseries,
+  stringstyle=\color{secondary},
+  commentstyle=\color{gray}\itshape,
+  frame=single,
+  rulecolor=\color{gray!30},
+  breaklines=true,
+  showstringspaces=false,
+}
+
+\newtcolorbox{tipbox}[1][Tip]{colback=green!5,colframe=secondary,title=#1}
+\newtcolorbox{warnbox}[1][Warning]{colback=orange!5,colframe=accent,title=#1}
+\newtcolorbox{notebox}[1][Note]{colback=blue!5,colframe=primary,title=#1}
+
+\tikzset{
+  block/.style={rectangle,draw=primary,fill=primary!10,rounded corners,minimum height=0.8cm,minimum width=2cm,font=\small\sffamily},
+  arrow/.style={-{Stealth[length=5pt]},thick,primary},
+}
+
+\title{\textcolor{primary}{\textbf{Topic Modeling}}\\\large Discovering Themes in Text with LDA and NMF}
+\author{Machine Learning Notes}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+\textbf{Topic modeling} discovers abstract ``topics'' in a collection of documents. Each topic is a distribution over words, and each document is a mixture of topics. The two main methods are \textbf{LDA} (Latent Dirichlet Allocation) and \textbf{NMF} (Non-negative Matrix Factorization).
+
+\section{LDA Generative Model}
+
+\begin{center}
+\begin{tikzpicture}[node distance=1cm, scale=0.9, every node/.style={scale=0.9}]
+  % Topics as word distributions
+  \node[block, fill=primary!30, minimum width=3.5cm, minimum height=1.5cm, text width=3.3cm, align=center] (topic1) at (0,3) {
+    \textbf{Topic 1: Sports}\\
+    \footnotesize game, team, player,\\score, win
+  };
+  \node[block, fill=secondary!30, minimum width=3.5cm, minimum height=1.5cm, text width=3.3cm, align=center] (topic2) at (5,3) {
+    \textbf{Topic 2: Politics}\\
+    \footnotesize vote, election, party,\\president, law
+  };
+  \node[block, fill=accent!30, minimum width=3.5cm, minimum height=1.5cm, text width=3.3cm, align=center] (topic3) at (10,3) {
+    \textbf{Topic 3: Tech}\\
+    \footnotesize software, data, code,\\computer, app
+  };
+
+  % Document
+  \node[block, fill=gray!20, minimum width=4cm, minimum height=2cm, text width=3.8cm, align=center] (doc) at (5,0) {
+    \textbf{Document}\\
+    ``The team used new\\software to analyze\\game data...''
+  };
+
+  % Topic mixture
+  \node[above=0.3cm of doc, font=\small] {Topic mix: 40\% Sports, 10\% Politics, 50\% Tech};
+
+  % Arrows
+  \draw[arrow, primary!60] (topic1.south) -- ++(0,-0.5) -| ($(doc.north)+(-1,0)$);
+  \draw[arrow, secondary!60] (topic2.south) -- (doc.north);
+  \draw[arrow, accent!60] (topic3.south) -- ++(0,-0.5) -| ($(doc.north)+(1,0)$);
+
+  % Labels
+  \node[left=1.5cm of topic1, rotate=90, font=\bfseries] {Topics (learned)};
+\end{tikzpicture}
+\end{center}
+
+\subsection{LDA Intuition}
+\begin{enumerate}[leftmargin=*]
+  \item Each \textbf{topic} is a probability distribution over words
+  \item Each \textbf{document} is a mixture of topics
+  \item Each \textbf{word} is drawn from one of the document's topics
+\end{enumerate}
+
+\section{LDA Implementation}
+
+\begin{lstlisting}
+from sklearn.decomposition import LatentDirichletAllocation
+from sklearn.feature_extraction.text import CountVectorizer
+
+# LDA requires word counts (not TF-IDF!)
+count_vec = CountVectorizer(max_df=0.95, min_df=2,
+                            stop_words='english',
+                            max_features=1000)
+X_counts = count_vec.fit_transform(documents)
+
+# Fit LDA
+lda = LatentDirichletAllocation(
+    n_components=10,      # Number of topics
+    random_state=42,
+    max_iter=10,
+    learning_method='online'  # Faster for large datasets
+)
+lda.fit(X_counts)
+
+# Get document-topic distributions
+doc_topics = lda.transform(X_counts)  # Shape: (n_docs, n_topics)
+\end{lstlisting}
+
+\subsection{Displaying Topics}
+\begin{lstlisting}
+def display_topics(model, feature_names, n_top_words=10):
+    for topic_idx, topic in enumerate(model.components_):
+        top_words = [feature_names[i]
+                     for i in topic.argsort()[:-n_top_words-1:-1]]
+        print(f"Topic {topic_idx}: {', '.join(top_words)}")
+
+feature_names = count_vec.get_feature_names_out()
+display_topics(lda, feature_names)
+# Topic 0: game, team, season, play, win, player, coach...
+# Topic 1: market, stock, price, trade, investor, share...
+\end{lstlisting}
+
+\section{NMF (Non-negative Matrix Factorization)}
+
+\begin{center}
+\begin{tikzpicture}[scale=0.8]
+  % Document-term matrix
+  \node[block, fill=gray!20, minimum width=2cm, minimum height=3cm] (dtm) at (0,0) {$V$};
+  \node[below=0.1cm of dtm, font=\small] {docs $\times$ terms};
+
+  % Equals
+  \node at (2,0) {\LARGE $\approx$};
+
+  % W matrix
+  \node[block, fill=primary!20, minimum width=1.5cm, minimum height=3cm] (w) at (4,0) {$W$};
+  \node[below=0.1cm of w, font=\small] {docs $\times$ topics};
+
+  % Times
+  \node at (5.5,0) {\LARGE $\times$};
+
+  % H matrix
+  \node[block, fill=secondary!20, minimum width=2cm, minimum height=1.5cm] (h) at (7.5,0) {$H$};
+  \node[below=0.1cm of h, font=\small] {topics $\times$ terms};
+
+  % Annotations
+  \draw[decorate,decoration={brace,amplitude=5pt},thick] (-1,1.7) -- (1,1.7)
+    node[midway,above=5pt,font=\small] {TF-IDF matrix};
+  \draw[decorate,decoration={brace,amplitude=5pt},thick] (3.2,1.7) -- (4.8,1.7)
+    node[midway,above=5pt,font=\small,text width=2cm,align=center] {Doc-topic\\weights};
+  \draw[decorate,decoration={brace,amplitude=5pt},thick] (6.5,0.9) -- (8.5,0.9)
+    node[midway,above=5pt,font=\small,text width=2cm,align=center] {Topic-word\\weights};
+\end{tikzpicture}
+\end{center}
+
+\begin{lstlisting}
+from sklearn.decomposition import NMF
+from sklearn.feature_extraction.text import TfidfVectorizer
+
+# NMF works well with TF-IDF
+tfidf = TfidfVectorizer(max_df=0.95, min_df=2,
+                        stop_words='english', max_features=1000)
+X_tfidf = tfidf.fit_transform(documents)
+
+# Fit NMF
+nmf = NMF(n_components=10, random_state=42, max_iter=200)
+nmf.fit(X_tfidf)
+
+# Get document-topic weights
+doc_topics = nmf.transform(X_tfidf)
+
+# Display topics (same function as LDA)
+display_topics(nmf, tfidf.get_feature_names_out())
+\end{lstlisting}
+
+\section{LDA vs NMF Comparison}
+
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Aspect} & \textbf{LDA} & \textbf{NMF} \\
+\midrule
+Model type & Probabilistic (Bayesian) & Matrix factorization \\
+Input & Word counts & TF-IDF (usually) \\
+Output & Probability distributions & Non-negative weights \\
+Interpretability & Topics as distributions & Topics as components \\
+Speed & Slower & Faster \\
+Best for & Probabilistic interpretation & Quick exploration \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{tipbox}[Which to Choose?]
+\begin{itemize}[leftmargin=*,noitemsep]
+  \item \textbf{LDA}: When you need probability distributions, want to generate new documents, or have time for tuning
+  \item \textbf{NMF}: Quick exploration, deterministic results, works well in practice
+\end{itemize}
+Start with NMF for speed, switch to LDA if you need probabilistic interpretation.
+\end{tipbox}
+
+\section{Choosing Number of Topics}
+
+\begin{lstlisting}
+from sklearn.model_selection import GridSearchCV
+
+# LDA: Use perplexity or coherence scores
+perplexities = []
+for n in [5, 10, 15, 20, 30]:
+    lda = LatentDirichletAllocation(n_components=n, random_state=42)
+    lda.fit(X_counts)
+    perplexities.append(lda.perplexity(X_counts))
+
+# NMF: Use reconstruction error
+errors = []
+for n in [5, 10, 15, 20, 30]:
+    nmf = NMF(n_components=n, random_state=42)
+    W = nmf.fit_transform(X_tfidf)
+    H = nmf.components_
+    errors.append(np.linalg.norm(X_tfidf - W @ H, 'fro'))
+\end{lstlisting}
+
+\begin{warnbox}[Topic Quality]
+Automated metrics (perplexity, reconstruction error) don't always correlate with human-interpretable topics. Always manually inspect top words for each topic!
+\end{warnbox}
+
+\begin{notebox}[Preprocessing Matters]
+Good preprocessing is crucial for topic modeling:
+\begin{itemize}[leftmargin=*,noitemsep]
+  \item Remove stop words
+  \item Use \texttt{min\_df} to remove rare words
+  \item Use \texttt{max\_df} to remove too-common words
+  \item Consider lemmatization (requires NLTK/spaCy)
+\end{itemize}
+\end{notebox}
+
+\section{Summary}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Topic modeling} discovers themes in document collections
+  \item \textbf{LDA}: Probabilistic model, uses word counts, interpretable as distributions
+  \item \textbf{NMF}: Matrix factorization, uses TF-IDF, faster and deterministic
+  \item Both produce topic-word and document-topic matrices
+  \item Manual inspection of topics is essential for quality assessment
+\end{itemize}
+
+\end{document}

@@ -1,0 +1,282 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes,arrows.meta,positioning,calc,decorations.pathreplacing}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage{hyperref}
+
+\definecolor{primary}{HTML}{1565C0}
+\definecolor{secondary}{HTML}{2E7D32}
+\definecolor{accent}{HTML}{E65100}
+\definecolor{codebg}{HTML}{F5F5F5}
+
+\newtcolorbox{tipbox}[1][Tip]{colback=green!5,colframe=secondary,title=#1}
+\newtcolorbox{warnbox}[1][Warning]{colback=orange!5,colframe=accent,title=#1}
+\newtcolorbox{notebox}[1][Note]{colback=blue!5,colframe=primary,title=#1}
+
+\lstset{
+  language=Python, basicstyle=\ttfamily\small, backgroundcolor=\color{codebg},
+  keywordstyle=\color{primary}\bfseries, stringstyle=\color{secondary},
+  commentstyle=\color{gray}\itshape, frame=single, rulecolor=\color{gray!30},
+  breaklines=true, showstringspaces=false,
+}
+
+\tikzset{
+  block/.style={rectangle, draw=primary, fill=primary!10, rounded corners, minimum height=0.8cm, minimum width=2cm, font=\small\sffamily},
+  arrow/.style={-{Stealth[length=5pt]}, thick, primary},
+}
+
+\title{
+  \vspace{-1.5cm}
+  {\color{primary}\rule{\linewidth}{2pt}}\\[0.4cm]
+  {\Huge\bfseries\color{primary} Chapter 5: Model Evaluation \& Selection}\\[0.2cm]
+  {\Large\color{gray} Cross-Validation, Hyperparameter Tuning, and Metrics}\\[0.3cm]
+  {\color{primary}\rule{\linewidth}{2pt}}
+}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+\vspace{-1cm}
+\tableofcontents
+\vspace{0.5cm}
+
+\section{Introduction}
+
+Model evaluation encompasses techniques to estimate generalization performance, tune hyperparameters, and choose the right metric. Three pillars:
+
+\begin{center}
+\begin{tikzpicture}[
+  pillar/.style={rectangle, draw=primary, fill=primary!10, rounded corners=4pt, minimum width=3.2cm, minimum height=1.4cm, align=center, font=\small\sffamily},
+  root/.style={rectangle, draw=accent, fill=accent!10, rounded corners=4pt, minimum width=4cm, minimum height=1cm, align=center, font=\sffamily\bfseries},
+]
+  \node[root] (eval) at (0,0) {Model Evaluation};
+  \node[pillar] (cv) at (-4.5,-2) {Cross-\\Validation};
+  \node[pillar] (hp) at (0,-2) {Hyperparameter\\Tuning};
+  \node[pillar] (met) at (4.5,-2) {Evaluation\\Metrics};
+  \draw[arrow] (eval) -- (cv);
+  \draw[arrow] (eval) -- (hp);
+  \draw[arrow] (eval) -- (met);
+  \node[below=2pt of cv, font=\scriptsize, text width=3cm, align=center] {K-Fold, Stratified,\\LOO, ShuffleSplit};
+  \node[below=2pt of hp, font=\scriptsize, text width=3cm, align=center] {GridSearchCV,\\RandomizedSearchCV};
+  \node[below=2pt of met, font=\scriptsize, text width=3.2cm, align=center] {Accuracy, F1, AUC-ROC,\\MSE, $R^2$, MAE};
+\end{tikzpicture}
+\end{center}
+
+\section{Cross-Validation Strategies}
+
+A single train/test split is unreliable. CV rotates through multiple splits so every point serves as both training and test data.
+
+\subsection{K-Fold Visualization}
+
+\begin{center}
+\begin{tikzpicture}[scale=0.85]
+  \node[above,font=\small\bfseries] at (4,5) {Data Partitions};
+  \node[above,font=\small\bfseries] at (9.2,5) {Score};
+  \foreach \f/\score in {1/0.92, 2/0.89, 3/0.91, 4/0.88, 5/0.90} {
+    \pgfmathsetmacro{\ybase}{5-\f}
+    \node[left,font=\small\bfseries] at (-0.3,\ybase+0.5) {Fold \f};
+    \foreach \b in {0,...,4} {
+      \pgfmathsetmacro{\xstart}{\b*1.6}
+      \pgfmathsetmacro{\xend}{\xstart+1.5}
+      \pgfmathtruncatemacro{\istest}{\b==(\f-1) ? 1 : 0}
+      \ifnum\istest=1
+        \fill[accent!60] (\xstart,\ybase+0.15) rectangle (\xend,\ybase+0.85);
+        \node[font=\tiny,white] at (\xstart+0.75,\ybase+0.5) {Test};
+      \else
+        \fill[primary!35] (\xstart,\ybase+0.15) rectangle (\xend,\ybase+0.85);
+        \node[font=\tiny] at (\xstart+0.75,\ybase+0.5) {Train};
+      \fi
+    }
+    \node[font=\small] at (9.2,\ybase+0.5) {\score};
+  }
+  \fill[primary!35] (1.5,-0.6) rectangle (2.5,-0.2);
+  \node[right,font=\small] at (2.6,-0.4) {Training};
+  \fill[accent!60] (4.5,-0.6) rectangle (5.5,-0.2);
+  \node[right,font=\small] at (5.6,-0.4) {Validation};
+  \draw[thick] (8.5,-0.05) -- (10,-0.05);
+  \node[font=\small\bfseries] at (9.2,-0.4) {Mean: 0.90 $\pm$ 0.015};
+\end{tikzpicture}
+\end{center}
+
+\subsection{Strategy Comparison}
+
+\begin{center}
+\begin{tabular}{lp{5.8cm}l}
+\toprule
+\textbf{Strategy} & \textbf{How It Works} & \textbf{Best For} \\
+\midrule
+\texttt{KFold} & $k$ equal folds & Regression \\
+\texttt{StratifiedKFold} & Preserves class proportions & Classification \\
+\texttt{LeaveOneOut} & $k = n$; single sample test & Small datasets \\
+\texttt{ShuffleSplit} & Random repeated splits & Flexible ratios \\
+\texttt{GroupKFold} & Groups stay together & Grouped data \\
+\texttt{TimeSeriesSplit} & Train on past, test on future & Temporal data \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{tipbox}[Number of Folds]
+\textbf{5-fold}: good default. \textbf{10-fold}: lower variance. \textbf{3-fold}: large datasets. \textbf{LOO}: only for very small datasets.
+\end{tipbox}
+
+\section{Grid Search \& Hyperparameter Tuning}
+
+\begin{center}
+\begin{tikzpicture}[scale=0.65]
+  \begin{scope}[shift={(0,0)}]
+    \draw[gray!50,step=1] (0,0) grid (5,5);
+    \foreach \x in {0.5,1.5,2.5,3.5,4.5} {
+      \foreach \y in {0.5,1.5,2.5,3.5,4.5} {
+        \fill[primary] (\x,\y) circle (3pt);
+      }
+    }
+    \node[below,font=\small\bfseries] at (2.5,-0.3) {Grid Search};
+    \node[below,font=\scriptsize] at (2.5,-0.8) {25 evaluations};
+  \end{scope}
+  \begin{scope}[shift={(8,0)}]
+    \draw[gray!50] (0,0) rectangle (5,5);
+    \fill[accent] (0.3,0.8) circle (3pt);
+    \fill[accent] (1.2,4.3) circle (3pt);
+    \fill[accent] (2.7,2.1) circle (3pt);
+    \fill[accent] (4.1,3.5) circle (3pt);
+    \fill[accent] (0.8,2.9) circle (3pt);
+    \fill[accent] (3.5,0.5) circle (3pt);
+    \fill[accent] (1.8,1.2) circle (3pt);
+    \fill[accent] (4.5,4.8) circle (3pt);
+    \fill[accent] (2.2,4.0) circle (3pt);
+    \fill[accent] (3.9,1.8) circle (3pt);
+    \node[below,font=\small\bfseries] at (2.5,-0.3) {Random Search};
+    \node[below,font=\scriptsize] at (2.5,-0.8) {10 evaluations};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Aspect} & \textbf{GridSearchCV} & \textbf{RandomizedSearchCV} \\
+\midrule
+Strategy & Exhaustive & Random sampling \\
+Cost & Exponential & Fixed budget \\
+Continuous params & Must discretize & Samples distributions \\
+Best when & Few params, small grid & Many params, large space \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{warnbox}[Overfitting to Validation]
+Extensive tuning can overfit to CV folds. Always evaluate final model on a held-out test set. Use \textbf{nested CV} for unbiased estimates.
+\end{warnbox}
+
+\section{Classification Metrics}
+
+\subsection{Confusion Matrix}
+
+\begin{center}
+\begin{tikzpicture}[scale=1.0]
+  \fill[secondary!35] (0,2) rectangle (2.4,4);
+  \fill[red!25] (2.4,2) rectangle (4.8,4);
+  \fill[red!25] (0,0) rectangle (2.4,2);
+  \fill[secondary!35] (2.4,0) rectangle (4.8,2);
+  \draw[thick] (0,0) rectangle (4.8,4);
+  \draw[thick] (2.4,0) -- (2.4,4);
+  \draw[thick] (0,2) -- (4.8,2);
+  \node[font=\bfseries\large] at (1.2,3.3) {TP};
+  \node[font=\bfseries\large] at (3.6,3.3) {FP};
+  \node[font=\bfseries\large] at (1.2,1.3) {FN};
+  \node[font=\bfseries\large] at (3.6,1.3) {TN};
+  \node[above,font=\bfseries] at (2.4,4.3) {Predicted Label};
+  \node[left,rotate=90,font=\bfseries] at (-0.5,2) {True Label};
+\end{tikzpicture}
+\end{center}
+
+\subsection{Key Metrics}
+\begin{align*}
+\text{Precision} &= \frac{TP}{TP + FP} & \text{Recall} &= \frac{TP}{TP + FN} \\[6pt]
+\text{F1} &= 2 \cdot \frac{\text{Prec} \cdot \text{Rec}}{\text{Prec} + \text{Rec}} & \text{AUC-ROC} &\in [0.5, 1.0]
+\end{align*}
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+\textbf{Metric} & \textbf{Optimize When} \\
+\midrule
+Accuracy & Balanced classes, equal error costs \\
+Precision & False positives are expensive \\
+Recall & False negatives are dangerous \\
+F1 & Imbalanced classes \\
+AUC-ROC & Threshold-independent ranking \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Regression Metrics}
+
+\begin{align*}
+\text{MSE} &= \frac{1}{n}\sum(y_i - \hat{y}_i)^2 & \text{MAE} &= \frac{1}{n}\sum|y_i - \hat{y}_i| \\[6pt]
+R^2 &= 1 - \frac{\sum(y_i - \hat{y}_i)^2}{\sum(y_i - \bar{y})^2}
+\end{align*}
+
+\begin{tipbox}[Choosing a Regression Metric]
+\textbf{RMSE}: large errors especially undesirable. \textbf{MAE}: robust to outliers. \textbf{$R^2$}: interpretable summary.
+\end{tipbox}
+
+\section{Putting It All Together}
+
+\begin{center}
+\begin{tikzpicture}[
+  flowstep/.style={rectangle, draw=primary, fill=primary!8, rounded corners=3pt, minimum width=3cm, minimum height=0.9cm, align=center, font=\small\sffamily, text width=2.8cm},
+  note/.style={font=\scriptsize\sffamily, text width=3cm, align=center},
+]
+  \node[flowstep] (split) at (0,0) {Train / Test Split};
+  \node[flowstep] (cv) at (0,-1.8) {Cross-Validation};
+  \node[flowstep] (tune) at (0,-3.6) {Hyperparameter\\Tuning};
+  \node[flowstep] (select) at (0,-5.4) {Select Best Model};
+  \node[flowstep] (final) at (0,-7.2) {Final Evaluation\\on Test Set};
+  \draw[arrow] (split) -- (cv);
+  \draw[arrow] (cv) -- (tune);
+  \draw[arrow] (tune) -- (select);
+  \draw[arrow] (select) -- (final);
+  \node[note,right=1.2cm of split] {Hold out 20--30\%};
+  \node[note,right=1.2cm of cv] {5-fold or Stratified};
+  \node[note,right=1.2cm of tune] {GridSearchCV or\\RandomizedSearchCV};
+  \node[note,right=1.2cm of select] {Best CV score wins};
+  \node[note,right=1.2cm of final] {Report on held-out set};
+\end{tikzpicture}
+\end{center}
+
+\begin{warnbox}[The Cardinal Rule]
+Never use the test set for any decision-making during training or tuning. It must remain untouched until the very end.
+\end{warnbox}
+
+\begin{lstlisting}
+from sklearn.model_selection import train_test_split, GridSearchCV
+from sklearn.metrics import f1_score
+
+X_tr, X_te, y_tr, y_te = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y)
+grid = GridSearchCV(estimator, param_grid, cv=5,
+                    scoring='f1', n_jobs=-1)
+grid.fit(X_tr, y_tr)
+y_pred = grid.predict(X_te)
+print(f"Test F1: {f1_score(y_te, y_pred):.3f}")
+\end{lstlisting}
+
+\begin{notebox}[Detailed Guides]
+\texttt{cross\_validation/guide.pdf} $\cdot$ \texttt{grid\_search/guide.pdf} $\cdot$ \texttt{metrics/guide.pdf}
+\end{notebox}
+
+\end{document}

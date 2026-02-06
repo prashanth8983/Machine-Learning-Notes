@@ -1,0 +1,244 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes,arrows.meta,positioning,calc,decorations.pathreplacing}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage{hyperref}
+
+\definecolor{primary}{HTML}{1565C0}
+\definecolor{secondary}{HTML}{2E7D32}
+\definecolor{accent}{HTML}{E65100}
+\definecolor{codebg}{HTML}{F5F5F5}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebg},
+  keywordstyle=\color{primary}\bfseries,
+  stringstyle=\color{secondary},
+  commentstyle=\color{gray}\itshape,
+  frame=single,
+  rulecolor=\color{gray!30},
+  breaklines=true,
+  showstringspaces=false,
+}
+
+\newtcolorbox{tipbox}[1][Tip]{colback=green!5,colframe=secondary,title=#1}
+\newtcolorbox{warnbox}[1][Warning]{colback=orange!5,colframe=accent,title=#1}
+\newtcolorbox{notebox}[1][Note]{colback=blue!5,colframe=primary,title=#1}
+
+\tikzset{
+  block/.style={rectangle,draw=primary,fill=primary!10,rounded corners,minimum height=0.8cm,minimum width=2cm,font=\small\sffamily},
+  arrow/.style={-{Stealth[length=5pt]},thick,primary},
+}
+
+\title{\textcolor{primary}{\textbf{Support Vector Machines (SVM)}}}
+\author{Machine Learning Notes}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+
+Support Vector Machines find the hyperplane that maximizes the margin between classes. They are powerful classifiers that work well in high-dimensional spaces and can model non-linear boundaries using the kernel trick.
+
+\section{Maximum Margin Classifier}
+
+\begin{center}
+\begin{tikzpicture}[scale=0.8]
+    % Axes
+    \draw[->] (-0.5,0) -- (7,0) node[right] {$x_1$};
+    \draw[->] (0,-0.5) -- (0,5) node[above] {$x_2$};
+
+    % Class A points (circles)
+    \foreach \x/\y in {1/1, 1.5/0.5, 0.8/2, 1.8/1.5, 2.2/0.8} {
+        \fill[secondary] (\x,\y) circle (4pt);
+    }
+
+    % Class B points (squares)
+    \foreach \x/\y in {5/3.5, 5.5/4.2, 4.8/4.5, 6/3, 5.2/3} {
+        \fill[accent] (\x,\y) +(-4pt,-4pt) rectangle +(4pt,4pt);
+    }
+
+    % Decision boundary
+    \draw[primary, very thick] (2.5,0) -- (5,5);
+
+    % Margin lines
+    \draw[primary, dashed] (1.8,0) -- (4.3,5);
+    \draw[primary, dashed] (3.2,0) -- (5.7,5);
+
+    % Support vectors (highlighted)
+    \draw[primary, thick] (2.2,0.8) circle (7pt);
+    \draw[primary, thick] (1.8,1.5) circle (7pt);
+    \draw[primary, thick] (4.8,4.5) +(-7pt,-7pt) rectangle +(7pt,7pt);
+
+    % Margin annotation
+    \draw[<->, thick, gray] (2.5,2.5) -- (3.2,2.85);
+    \node[above, font=\scriptsize, gray] at (2.85,2.7) {margin};
+
+    % Labels
+    \node[below right, font=\small] at (6.5,0.5) {\textcolor{primary}{Support Vectors}};
+\end{tikzpicture}
+\end{center}
+
+\begin{notebox}[Support Vectors]
+Only the points closest to the boundary (support vectors) determine the decision boundary. Other points can be removed without changing the model.
+\end{notebox}
+
+\section{The Kernel Trick}
+
+Kernels allow SVMs to find non-linear decision boundaries by implicitly mapping data to higher dimensions.
+
+\begin{center}
+\begin{tikzpicture}[scale=0.7]
+    % Original space
+    \begin{scope}[shift={(-4,0)}]
+        \node[font=\bfseries] at (0,3.5) {Original Space};
+        \draw[->] (-2.5,0) -- (2.5,0);
+        \draw[->] (0,-2.5) -- (0,2.5);
+
+        % Inner circle (class A)
+        \foreach \angle in {0,45,...,315} {
+            \fill[secondary] ({0.8*cos(\angle)},{0.8*sin(\angle)}) circle (3pt);
+        }
+
+        % Outer ring (class B)
+        \foreach \angle in {0,30,...,330} {
+            \fill[accent] ({1.8*cos(\angle)},{1.8*sin(\angle)}) +(-3pt,-3pt) rectangle +(3pt,3pt);
+        }
+
+        \node[below, font=\scriptsize] at (0,-2.8) {Not linearly separable};
+    \end{scope}
+
+    % Arrow
+    \draw[->, very thick, primary] (-0.5,0) -- (1.5,0)
+        node[midway, above, font=\small] {Kernel};
+
+    % Feature space
+    \begin{scope}[shift={(5,0)}]
+        \node[font=\bfseries] at (0,3.5) {Feature Space};
+        \draw[->] (-2.5,0) -- (2.5,0);
+        \draw[->] (0,-0.5) -- (0,3);
+
+        % Transformed points
+        \foreach \x in {-1.5,-0.75,0,0.75,1.5} {
+            \fill[secondary] (\x,0.5) circle (3pt);
+        }
+        \foreach \x in {-2,-1,0,1,2} {
+            \fill[accent] (\x,2.2) +(-3pt,-3pt) rectangle +(3pt,3pt);
+        }
+
+        % Linear separator
+        \draw[primary, very thick] (-2.5,1.4) -- (2.5,1.4);
+
+        \node[below, font=\scriptsize] at (0,-0.8) {Linearly separable!};
+    \end{scope}
+\end{tikzpicture}
+\end{center}
+
+\section{Key Parameters: C and gamma}
+
+\begin{center}
+\begin{tabular}{@{}lp{9cm}@{}}
+\toprule
+\textbf{Parameter} & \textbf{Effect} \\
+\midrule
+\texttt{C} & Regularization. \textbf{Small C}: wider margin, more misclassifications allowed (underfitting). \textbf{Large C}: narrow margin, fewer errors (overfitting). \\
+\texttt{gamma} & RBF kernel bandwidth. \textbf{Small gamma}: smooth boundary, points far away matter. \textbf{Large gamma}: complex boundary, only nearby points matter. \\
+\texttt{kernel} & \texttt{'linear'}, \texttt{'rbf'} (default), \texttt{'poly'}, \texttt{'sigmoid'} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{center}
+\begin{tikzpicture}[scale=0.6]
+    % C effect
+    \begin{scope}[shift={(-5,0)}]
+        \node[font=\bfseries\small] at (0,3) {Small C};
+        \draw (0,0) circle (2);
+        \draw[primary, very thick, dashed] (-2.5,-1) -- (2.5,1);
+        \node[font=\scriptsize] at (0,-3) {Wide margin};
+    \end{scope}
+
+    \begin{scope}[shift={(0,0)}]
+        \node[font=\bfseries\small] at (0,3) {Large C};
+        \draw (0,0) circle (2);
+        \draw[primary, very thick] (-2,-0.5) .. controls (0,0.5) .. (2,-0.5);
+        \node[font=\scriptsize] at (0,-3) {Tight fit};
+    \end{scope}
+
+    % Gamma effect
+    \begin{scope}[shift={(5,0)}]
+        \node[font=\bfseries\small] at (0,3) {Small gamma};
+        \draw (0,0) circle (2);
+        \draw[accent, very thick] (0,0) circle (1.2);
+        \node[font=\scriptsize] at (0,-3) {Smooth};
+    \end{scope}
+
+    \begin{scope}[shift={(10,0)}]
+        \node[font=\bfseries\small] at (0,3) {Large gamma};
+        \draw (0,0) circle (2);
+        \draw[accent, very thick] (-1,0) circle (0.5);
+        \draw[accent, very thick] (1,0.5) circle (0.4);
+        \node[font=\scriptsize] at (0,-3) {Complex};
+    \end{scope}
+\end{tikzpicture}
+\end{center}
+
+\section{Code Example}
+
+\begin{lstlisting}
+from sklearn.svm import SVC
+from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import train_test_split, GridSearchCV
+from sklearn.datasets import load_breast_cancer
+
+cancer = load_breast_cancer()
+X_train, X_test, y_train, y_test = train_test_split(
+    cancer.data, cancer.target, random_state=42
+)
+
+# CRITICAL: Scale features for SVM
+scaler = StandardScaler()
+X_train_s = scaler.fit_transform(X_train)
+X_test_s = scaler.transform(X_test)
+
+# RBF kernel SVM
+svm = SVC(kernel='rbf', C=1.0, gamma='scale')
+svm.fit(X_train_s, y_train)
+
+print(f"Train: {svm.score(X_train_s, y_train):.3f}")
+print(f"Test:  {svm.score(X_test_s, y_test):.3f}")
+
+# Grid search for optimal C and gamma
+param_grid = {'C': [0.1, 1, 10], 'gamma': [0.01, 0.1, 1]}
+grid = GridSearchCV(SVC(), param_grid, cv=5)
+grid.fit(X_train_s, y_train)
+print(f"Best params: {grid.best_params_}")
+\end{lstlisting}
+
+\begin{warnbox}[Feature Scaling is Essential!]
+SVMs are sensitive to feature scales. Always standardize your data before training. Unscaled features can completely break the model.
+\end{warnbox}
+
+\begin{tipbox}[SVM Tips]
+\begin{itemize}[noitemsep]
+    \item Start with RBF kernel (most flexible)
+    \item Use \texttt{gamma='scale'} as default
+    \item Grid search over C and gamma together
+    \item For large datasets, consider \texttt{LinearSVC} or SGD
+\end{itemize}
+\end{tipbox}
+
+\end{document}

@@ -1,0 +1,1549 @@
+\documentclass[11pt,a4paper,twoside]{book}
+
+% ── Packages ──
+\usepackage[margin=1in,headheight=14pt]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes,arrows.meta,positioning,calc,fit,backgrounds,decorations.pathreplacing,patterns,shadows,matrix}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{makecell}
+\usepackage{fontawesome5}
+
+% ── Colors ──
+\definecolor{primary}{HTML}{1565C0}
+\definecolor{secondary}{HTML}{2E7D32}
+\definecolor{accent}{HTML}{E65100}
+\definecolor{codebg}{HTML}{F5F5F5}
+\definecolor{tipbg}{HTML}{E8F5E9}
+\definecolor{warnbg}{HTML}{FFF3E0}
+\definecolor{notebg}{HTML}{E3F2FD}
+\definecolor{defbg}{HTML}{F3E5F5}
+
+% ── Code style ──
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebg},
+  keywordstyle=\color{primary}\bfseries,
+  stringstyle=\color{secondary},
+  commentstyle=\color{gray}\itshape,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  numbersep=8pt,
+  frame=single,
+  rulecolor=\color{gray!30},
+  breaklines=true,
+  showstringspaces=false,
+  tabsize=4,
+  xleftmargin=15pt,
+  framexleftmargin=15pt,
+  aboveskip=10pt,
+  belowskip=10pt,
+}
+
+% ── Custom boxes ──
+\newtcolorbox{tipbox}[1][Tip]{
+  colback=tipbg, colframe=secondary, fonttitle=\bfseries,
+  title={\faLightbulb\ #1}, breakable, left=5pt, right=5pt,
+  boxrule=0.5pt, arc=3pt
+}
+\newtcolorbox{warnbox}[1][Warning]{
+  colback=warnbg, colframe=accent, fonttitle=\bfseries,
+  title={\faExclamationTriangle\ #1}, breakable, left=5pt, right=5pt,
+  boxrule=0.5pt, arc=3pt
+}
+\newtcolorbox{notebox}[1][Note]{
+  colback=notebg, colframe=primary, fonttitle=\bfseries,
+  title={\faInfoCircle\ #1}, breakable, left=5pt, right=5pt,
+  boxrule=0.5pt, arc=3pt
+}
+\newtcolorbox{defbox}[1][Definition]{
+  colback=defbg, colframe={rgb:red,128;green,0;blue,128}, fonttitle=\bfseries,
+  title={\faBookOpen\ #1}, breakable, left=5pt, right=5pt,
+  boxrule=0.5pt, arc=3pt
+}
+
+% ── Headers ──
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE]{\leftmark}
+\fancyhead[RO]{\rightmark}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ── Hyperref setup ──
+\hypersetup{
+  colorlinks=true,
+  linkcolor=primary,
+  urlcolor=accent,
+  citecolor=secondary,
+  pdftitle={Machine Learning with Python: A Comprehensive Guide},
+  pdfauthor={ML Study Notes},
+}
+
+% ── TikZ styles ──
+\tikzset{
+  block/.style={rectangle, draw=primary, fill=primary!10, rounded corners,
+    minimum height=1cm, minimum width=2.5cm, text centered,
+    font=\small\sffamily, line width=0.8pt},
+  block2/.style={rectangle, draw=secondary, fill=secondary!10, rounded corners,
+    minimum height=1cm, minimum width=2.5cm, text centered,
+    font=\small\sffamily, line width=0.8pt},
+  block3/.style={rectangle, draw=accent, fill=accent!10, rounded corners,
+    minimum height=1cm, minimum width=2.5cm, text centered,
+    font=\small\sffamily, line width=0.8pt},
+  decision/.style={diamond, draw=primary, fill=primary!10,
+    minimum height=1cm, text centered, font=\small\sffamily,
+    aspect=2, line width=0.8pt},
+  arrow/.style={-{Stealth[length=6pt]}, thick, primary},
+  arrow2/.style={-{Stealth[length=6pt]}, thick, secondary},
+  dasharrow/.style={-{Stealth[length=6pt]}, thick, dashed, gray},
+  neuron/.style={circle, draw=primary, fill=primary!15, minimum size=8mm,
+    font=\small, line width=0.8pt},
+}
+
+\title{
+  \vspace{-1cm}
+  {\Huge\bfseries\color{primary} Machine Learning\\with Python}\\[0.5cm]
+  {\Large\color{gray} A Comprehensive How-To Guide}\\[1cm]
+  {\large Based on ``Introduction to Machine Learning with Python''\\
+  by Andreas M\"uller \& Sarah Guido}\\[2cm]
+  \begin{tikzpicture}[scale=0.8]
+    % Brain/ML illustration
+    \foreach \i in {0,...,3} {
+      \node[neuron, fill=primary!20] (i\i) at (0, -\i*1.2) {};
+    }
+    \foreach \i in {0,...,4} {
+      \node[neuron, fill=secondary!20] (h\i) at (3, -\i*1.2+0.6) {};
+    }
+    \foreach \i in {0,...,2} {
+      \node[neuron, fill=accent!20] (o\i) at (6, -\i*1.2-0.6) {};
+    }
+    \foreach \i in {0,...,3} {
+      \foreach \j in {0,...,4} {
+        \draw[gray!40, thin] (i\i) -- (h\j);
+      }
+    }
+    \foreach \i in {0,...,4} {
+      \foreach \j in {0,...,2} {
+        \draw[gray!40, thin] (h\i) -- (o\j);
+      }
+    }
+    \node[below=0.3cm, font=\small\sffamily\color{gray}] at (0,-3.6) {Input};
+    \node[below=0.3cm, font=\small\sffamily\color{gray}] at (3,-4.2) {Hidden};
+    \node[below=0.3cm, font=\small\sffamily\color{gray}] at (6,-3.0) {Output};
+  \end{tikzpicture}
+}
+\author{}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+
+% ═══════════════════════════════════════════════════════════════
+\chapter{Introduction to Machine Learning}
+% ═══════════════════════════════════════════════════════════════
+
+\section{What is Machine Learning?}
+
+Machine learning is the science of programming computers so they can \emph{learn from data} rather than being explicitly programmed. Instead of writing rules by hand, we feed data to an algorithm and let it find patterns.
+
+\begin{defbox}[Machine Learning]
+A computer program is said to \textbf{learn} from experience $E$ with respect to some task $T$ and performance measure $P$, if its performance on $T$, as measured by $P$, improves with experience $E$. \textit{--- Tom Mitchell, 1997}
+\end{defbox}
+
+\subsection{Types of Machine Learning}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  level 1/.style={sibling distance=5.5cm, level distance=2cm},
+  level 2/.style={sibling distance=2.5cm, level distance=1.8cm},
+  every node/.style={font=\small\sffamily}
+]
+\node[block, minimum width=4cm] {Machine Learning}
+  child {node[block2, minimum width=3cm] {Supervised}
+    child {node[block2, minimum width=2cm, font=\tiny\sffamily] {Classification}}
+    child {node[block2, minimum width=2cm, font=\tiny\sffamily] {Regression}}
+  }
+  child {node[block3, minimum width=3cm] {Unsupervised}
+    child {node[block3, minimum width=2cm, font=\tiny\sffamily] {Clustering}}
+    child {node[block3, minimum width=2cm, font=\tiny\sffamily] {Dim.\ Reduction}}
+  };
+\end{tikzpicture}
+\caption{Types of Machine Learning}
+\end{figure}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Supervised Learning}: The algorithm learns from labeled training data (input-output pairs). It learns a mapping from inputs $X$ to outputs $y$.
+  \item \textbf{Unsupervised Learning}: The algorithm finds structure in unlabeled data --- no target variable is provided.
+\end{itemize}
+
+\section{The scikit-learn API}
+
+scikit-learn provides a consistent API for all ML algorithms:
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.8cm]
+  \node[block, minimum width=3cm] (data) {Raw Data\\$X, y$};
+  \node[block, right=of data, minimum width=3cm] (split) {Train/Test\\Split};
+  \node[block2, right=of split, minimum width=3cm] (fit) {\texttt{model.fit()}\\Train};
+  \node[block2, right=of fit, minimum width=3cm] (pred) {\texttt{.predict()}\\Predict};
+  \node[block3, right=of pred, minimum width=3cm] (eval) {\texttt{.score()}\\Evaluate};
+  \draw[arrow] (data) -- (split);
+  \draw[arrow] (split) -- (fit);
+  \draw[arrow2] (fit) -- (pred);
+  \draw[arrow2] (pred) -- (eval);
+  % Feedback
+  \draw[dasharrow] (eval.south) -- ++(0,-0.8) -| node[below, pos=0.25, font=\tiny\color{gray}] {Tune hyperparameters} (fit.south);
+\end{tikzpicture}
+\caption{The scikit-learn workflow}
+\end{figure}
+
+\begin{lstlisting}
+from sklearn.model_selection import train_test_split
+from sklearn.neighbors import KNeighborsClassifier
+
+# Split data
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, random_state=0)
+
+# Fit, predict, evaluate
+clf = KNeighborsClassifier(n_neighbors=3)
+clf.fit(X_tr, y_tr)
+print("Accuracy:", clf.score(X_te, y_te))
+\end{lstlisting}
+
+\section{First Example: Iris Classification}
+
+The Iris dataset is a classic benchmark --- 150 flowers, 4 features, 3 species.
+
+\begin{lstlisting}
+from sklearn.datasets import load_iris
+iris = load_iris()
+print(iris.data.shape)      # (150, 4)
+print(iris.target_names)     # ['setosa', 'versicolor', 'virginica']
+\end{lstlisting}
+
+\begin{tipbox}
+Always set \texttt{random\_state} for reproducibility. Use \texttt{stratify=y} in \texttt{train\_test\_split} for balanced class distributions.
+\end{tipbox}
+
+
+% ═══════════════════════════════════════════════════════════════
+\chapter{Supervised Learning}
+% ═══════════════════════════════════════════════════════════════
+
+\section{k-Nearest Neighbors (KNN)}
+
+\begin{defbox}[k-Nearest Neighbors]
+KNN classifies a new point by finding the $k$ closest training points and taking a majority vote. For regression, it averages the targets of the $k$ nearest neighbors.
+\end{defbox}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=1.2]
+  % Draw points
+  \foreach \x/\y in {1/2, 1.5/2.5, 0.8/3, 1.2/1.5, 2/3.5} {
+    \fill[primary] (\x,\y) circle (3pt);
+  }
+  \foreach \x/\y in {3/1, 3.5/1.5, 4/2, 3.2/0.5, 3.8/1} {
+    \fill[accent] (\x,\y) circle (3pt);
+  }
+  % New point
+  \fill[secondary] (2.5,2) circle (4pt);
+  \node[right, font=\small\sffamily] at (2.7,2) {New point};
+  % Circle
+  \draw[dashed, gray, thick] (2.5,2) circle (1.2);
+  \node[below, font=\tiny\sffamily\color{gray}] at (2.5,0.6) {$k$-neighborhood};
+  % Labels
+  \node[primary, font=\small\bfseries] at (0.5,3.5) {Class A};
+  \node[accent, font=\small\bfseries] at (4.3,2.5) {Class B};
+  % Legend
+  \node[font=\tiny\sffamily, right] at (4.5,3.5) {$k=3$: 2 blue, 1 red};
+  \node[font=\tiny\sffamily, right] at (4.5,3.1) {$\Rightarrow$ Predict Class A};
+\end{tikzpicture}
+\caption{KNN classification with $k=3$}
+\end{figure}
+
+\subsection{Key Parameters}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{Effect} \\
+\midrule
+\texttt{n\_neighbors} & 5 & Small $k$ = complex boundary (overfitting), large $k$ = smooth boundary (underfitting) \\
+\texttt{weights} & uniform & \texttt{'distance'} weights closer neighbors more heavily \\
+\texttt{metric} & minkowski & Distance metric (euclidean, manhattan, etc.) \\
+\bottomrule
+\end{tabularx}
+\caption{KNN hyperparameters}
+\end{table}
+
+\begin{warnbox}[Feature Scaling Required]
+KNN is distance-based --- features on different scales will dominate. Always scale your features (e.g., \texttt{StandardScaler}) before using KNN.
+\end{warnbox}
+
+\begin{lstlisting}
+from sklearn.neighbors import KNeighborsClassifier
+# Try different k values
+for k in [1, 3, 5, 9]:
+    clf = KNeighborsClassifier(n_neighbors=k)
+    clf.fit(X_tr, y_tr)
+    print(f"k={k}: train={clf.score(X_tr, y_tr):.3f}, "
+          f"test={clf.score(X_te, y_te):.3f}")
+\end{lstlisting}
+
+% ───────────────────────────────────────────────────
+\section{Linear Models}
+
+Linear models predict using a linear function of the input features:
+\[
+\hat{y} = w_0 + w_1 x_1 + w_2 x_2 + \cdots + w_p x_p = \mathbf{w}^\top \mathbf{x} + b
+\]
+
+\subsection{Regularization Spectrum}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=1]
+  % Gradient bar
+  \shade[left color=red!30, right color=blue!30] (0,0) rectangle (12,0.8);
+  \draw[thick] (0,0) rectangle (12,0.8);
+
+  % Labels
+  \node[font=\small\bfseries, above] at (0,0.9) {No Reg.};
+  \node[font=\small\bfseries, above] at (12,0.9) {Strong Reg.};
+  \node[font=\tiny, below, red!70!black] at (0,-0.1) {Overfitting};
+  \node[font=\tiny, below, blue!70!black] at (12,-0.1) {Underfitting};
+
+  % Models
+  \node[block3, minimum width=1.5cm, minimum height=0.7cm, below=0.8cm, font=\tiny\sffamily\bfseries] at (1,-0.1) {OLS};
+  \node[block, minimum width=1.5cm, minimum height=0.7cm, below=0.8cm, font=\tiny\sffamily\bfseries] at (4,-0.1) {Ridge (L2)};
+  \node[block2, minimum width=1.5cm, minimum height=0.7cm, below=0.8cm, font=\tiny\sffamily\bfseries] at (7,-0.1) {ElasticNet};
+  \node[block, minimum width=1.5cm, minimum height=0.7cm, below=0.8cm, font=\tiny\sffamily\bfseries] at (10,-0.1) {Lasso (L1)};
+
+  % Annotations
+  \node[font=\tiny, below=2cm] at (4,-0.1) {Shrinks weights};
+  \node[font=\tiny, below=2cm] at (10,-0.1) {Zeros out weights};
+\end{tikzpicture}
+\caption{Regularization spectrum for linear models}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{l l l X}
+\toprule
+\textbf{Model} & \textbf{Penalty} & \textbf{Formula} & \textbf{When to Use} \\
+\midrule
+OLS & None & $\min \|y - Xw\|^2$ & Few features, no multicollinearity \\
+Ridge & L2 & $\min \|y - Xw\|^2 + \alpha\|w\|^2$ & Many features, all potentially useful \\
+Lasso & L1 & $\min \|y - Xw\|^2 + \alpha\|w\|_1$ & Want automatic feature selection \\
+ElasticNet & L1+L2 & $+ \alpha_1\|w\|_1 + \alpha_2\|w\|^2$ & Many correlated features \\
+\bottomrule
+\end{tabularx}
+\caption{Linear regression variants}
+\end{table}
+
+\subsection{Logistic Regression}
+
+For classification, we apply the sigmoid function:
+\[
+P(y=1 | \mathbf{x}) = \sigma(\mathbf{w}^\top \mathbf{x} + b) = \frac{1}{1 + e^{-(\mathbf{w}^\top \mathbf{x} + b)}}
+\]
+
+\begin{lstlisting}
+from sklearn.linear_model import LogisticRegression
+clf = LogisticRegression(C=1.0)  # C = 1/alpha
+clf.fit(X_tr, y_tr)
+print("Accuracy:", clf.score(X_te, y_te))
+print("Coefficients:", clf.coef_)
+\end{lstlisting}
+
+\begin{notebox}
+The \texttt{C} parameter in \texttt{LogisticRegression} is the \emph{inverse} of regularization strength. Smaller \texttt{C} = more regularization.
+\end{notebox}
+
+% ───────────────────────────────────────────────────
+\section{Naive Bayes}
+
+\begin{defbox}[Bayes' Theorem]
+\[
+P(\text{class} | \text{features}) = \frac{P(\text{features} | \text{class}) \cdot P(\text{class})}{P(\text{features})}
+\]
+The ``naive'' assumption: all features are \textbf{conditionally independent} given the class.
+\end{defbox}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=1cm]
+  \node[block, minimum width=3cm] (prior) {Prior\\$P(\text{class})$};
+  \node[block2, right=1.5cm of prior, minimum width=3cm] (like) {Likelihood\\$P(\text{features}|\text{class})$};
+  \node[block3, right=1.5cm of like, minimum width=3cm] (post) {Posterior\\$P(\text{class}|\text{features})$};
+
+  \draw[arrow] (prior) -- node[above, font=\tiny] {$\times$} (like);
+  \draw[arrow2] (like) -- node[above, font=\tiny] {$\propto$} (post);
+\end{tikzpicture}
+\caption{Bayes' theorem components}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+\textbf{Variant} & \textbf{Feature Type} & \textbf{Use Case} \\
+\midrule
+\texttt{GaussianNB} & Continuous & General-purpose, assumes normal distribution \\
+\texttt{BernoulliNB} & Binary & Text (word presence/absence) \\
+\texttt{MultinomialNB} & Counts & Text (word counts, TF-IDF) \\
+\bottomrule
+\end{tabularx}
+\caption{Naive Bayes variants}
+\end{table}
+
+% ───────────────────────────────────────────────────
+\section{Decision Trees}
+
+Decision trees split the data recursively by choosing the feature and threshold that best separates the classes.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  treenode/.style={rectangle, draw=primary, fill=primary!10, rounded corners,
+    minimum height=0.8cm, minimum width=2.5cm, text centered, font=\small\sffamily},
+  leaf/.style={rectangle, draw=secondary, fill=secondary!15, rounded corners,
+    minimum height=0.7cm, minimum width=2cm, text centered, font=\small\sffamily},
+  level 1/.style={sibling distance=5cm, level distance=1.8cm},
+  level 2/.style={sibling distance=3cm, level distance=1.8cm},
+]
+\node[treenode] {Petal length $\leq$ 2.45?}
+  child {node[leaf] {\textbf{Setosa}}
+    edge from parent node[left, font=\tiny] {Yes}
+  }
+  child {node[treenode] {Petal width $\leq$ 1.75?}
+    child {node[leaf] {\textbf{Versicolor}}
+      edge from parent node[left, font=\tiny] {Yes}
+    }
+    child {node[leaf] {\textbf{Virginica}}
+      edge from parent node[right, font=\tiny] {No}
+    }
+    edge from parent node[right, font=\tiny] {No}
+  };
+\end{tikzpicture}
+\caption{A decision tree for Iris classification}
+\end{figure}
+
+\subsection{Controlling Complexity (Pre-Pruning)}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{Effect} \\
+\midrule
+\texttt{max\_depth} & None & Maximum depth of the tree \\
+\texttt{min\_samples\_split} & 2 & Min samples required to split a node \\
+\texttt{min\_samples\_leaf} & 1 & Min samples in a leaf node \\
+\texttt{max\_features} & None & Max features considered per split \\
+\bottomrule
+\end{tabularx}
+\caption{Decision tree pre-pruning parameters}
+\end{table}
+
+\begin{tipbox}[Feature Importance]
+Decision trees provide \texttt{feature\_importances\_} --- a value between 0 and 1 for each feature indicating how useful it was for splitting. These sum to 1.
+\end{tipbox}
+
+% ───────────────────────────────────────────────────
+\section{Ensemble Methods}
+
+Ensembles combine multiple models to produce better predictions than any single model.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.5cm]
+  % Bagging
+  \node[font=\bfseries\sffamily\color{primary}] at (3,4.5) {Bagging (Random Forest)};
+  \node[block, minimum width=2cm, minimum height=0.6cm, font=\tiny\sffamily] (d1) at (1,3.5) {Bootstrap 1};
+  \node[block, minimum width=2cm, minimum height=0.6cm, font=\tiny\sffamily] (d2) at (3,3.5) {Bootstrap 2};
+  \node[block, minimum width=2cm, minimum height=0.6cm, font=\tiny\sffamily] (d3) at (5,3.5) {Bootstrap $n$};
+
+  \node[block2, minimum width=1.8cm, minimum height=0.6cm, font=\tiny\sffamily] (t1) at (1,2.3) {Tree 1};
+  \node[block2, minimum width=1.8cm, minimum height=0.6cm, font=\tiny\sffamily] (t2) at (3,2.3) {Tree 2};
+  \node[block2, minimum width=1.8cm, minimum height=0.6cm, font=\tiny\sffamily] (t3) at (5,2.3) {Tree $n$};
+
+  \node[block3, minimum width=3cm, minimum height=0.6cm, font=\tiny\sffamily\bfseries] (vote) at (3,1) {Majority Vote / Average};
+
+  \draw[arrow, thin] (d1) -- (t1);
+  \draw[arrow, thin] (d2) -- (t2);
+  \draw[arrow, thin] (d3) -- (t3);
+  \draw[arrow, thin] (t1) -- (vote);
+  \draw[arrow, thin] (t2) -- (vote);
+  \draw[arrow, thin] (t3) -- (vote);
+
+  % Boosting
+  \node[font=\bfseries\sffamily\color{accent}] at (10,4.5) {Boosting (Gradient Boosting)};
+  \node[block3, minimum width=2cm, minimum height=0.6cm, font=\tiny\sffamily] (b1) at (8,3.5) {Tree 1};
+  \node[block3, minimum width=2cm, minimum height=0.6cm, font=\tiny\sffamily] (b2) at (10,3.5) {Tree 2};
+  \node[block3, minimum width=2cm, minimum height=0.6cm, font=\tiny\sffamily] (b3) at (12,3.5) {Tree $n$};
+
+  \draw[arrow, thin] (b1) -- node[above, font=\tiny] {residuals} (b2);
+  \draw[arrow, thin] (b2) -- node[above, font=\tiny] {residuals} (b3);
+
+  \node[block2, minimum width=3cm, minimum height=0.6cm, font=\tiny\sffamily\bfseries] (sum) at (10,1) {Weighted Sum};
+  \draw[arrow, thin] (b1) -- (sum);
+  \draw[arrow, thin] (b2) -- (sum);
+  \draw[arrow, thin] (b3) -- (sum);
+
+  % Labels
+  \node[font=\tiny\sffamily\color{gray}] at (3,0.3) {Parallel --- reduces variance};
+  \node[font=\tiny\sffamily\color{gray}] at (10,0.3) {Sequential --- reduces bias};
+\end{tikzpicture}
+\caption{Bagging vs.\ Boosting}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+\textbf{Method} & \textbf{Key Params} & \textbf{Notes} \\
+\midrule
+Random Forest & \texttt{n\_estimators}, \texttt{max\_features} & Rarely overfits, great default choice \\
+Gradient Boosting & \texttt{n\_estimators}, \texttt{learning\_rate}, \texttt{max\_depth} & Often best performance, prone to overfitting \\
+\bottomrule
+\end{tabularx}
+\caption{Ensemble methods comparison}
+\end{table}
+
+\begin{lstlisting}
+from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
+
+rf = RandomForestClassifier(n_estimators=100, random_state=0)
+gb = GradientBoostingClassifier(n_estimators=100, learning_rate=0.1,
+                                 max_depth=3, random_state=0)
+rf.fit(X_tr, y_tr)
+gb.fit(X_tr, y_tr)
+print(f"RF: {rf.score(X_te, y_te):.3f}")
+print(f"GB: {gb.score(X_te, y_te):.3f}")
+\end{lstlisting}
+
+% ───────────────────────────────────────────────────
+\section{Support Vector Machines (SVM)}
+
+SVMs find the hyperplane that maximizes the \textbf{margin} --- the distance between the decision boundary and the closest training points (support vectors).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=1]
+  % Margin
+  \fill[primary!5] (1,0) -- (1,5) -- (3,5) -- (3,0) -- cycle;
+
+  % Decision boundary
+  \draw[primary, very thick] (2,0) -- (2,5);
+  \draw[primary, dashed] (1,0) -- (1,5);
+  \draw[primary, dashed] (3,0) -- (3,5);
+
+  % Margin annotation
+  \draw[{Stealth}-{Stealth}, thick, accent] (1,4.5) -- node[above, font=\small\sffamily] {margin} (3,4.5);
+
+  % Class A points
+  \foreach \x/\y in {0.2/1, 0.5/2.5, 0.3/3.5, 0.8/4, 0.6/1.5} {
+    \fill[primary] (\x,\y) circle (3pt);
+  }
+  % Support vectors class A
+  \fill[primary] (1,2) circle (5pt);
+  \draw[primary, thick] (1,2) circle (7pt);
+
+  % Class B points
+  \foreach \x/\y in {3.8/1, 4.2/2.5, 3.5/3.5, 4/4, 3.7/1.5} {
+    \fill[accent] (\x,\y) circle (3pt);
+  }
+  % Support vectors class B
+  \fill[accent] (3,3) circle (5pt);
+  \draw[accent, thick] (3,3) circle (7pt);
+
+  % Labels
+  \node[font=\tiny\sffamily, primary] at (0.3,4.8) {Class $-1$};
+  \node[font=\tiny\sffamily, accent] at (4.2,4.8) {Class $+1$};
+  \node[font=\tiny\sffamily, below] at (2,0) {$\mathbf{w}^\top\mathbf{x} + b = 0$};
+
+  % Kernel trick
+  \node[font=\small\sffamily\bfseries, right] at (5.5,4) {Kernel Trick:};
+  \node[font=\tiny\sffamily, right, text width=4cm] at (5.5,3) {
+    \textbf{Linear}: $K = x \cdot x'$\\
+    \textbf{RBF}: $K = e^{-\gamma\|x-x'\|^2}$\\
+    \textbf{Poly}: $K = (\gamma x \cdot x' + r)^d$
+  };
+\end{tikzpicture}
+\caption{SVM: maximum margin classifier and kernel functions}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+\textbf{Parameter} & \textbf{Effect} \\
+\midrule
+\texttt{C} & Regularization. Small $C$ = wide margin (may underfit). Large $C$ = narrow margin (may overfit). \\
+\texttt{gamma} & RBF kernel width. Small $\gamma$ = large radius (smooth). Large $\gamma$ = small radius (complex). \\
+\texttt{kernel} & \texttt{'linear'}, \texttt{'rbf'}, \texttt{'poly'} --- determines decision boundary shape. \\
+\bottomrule
+\end{tabularx}
+\caption{SVM key parameters}
+\end{table}
+
+\begin{warnbox}
+SVMs are \textbf{very sensitive to feature scaling}. Always standardize your data before fitting an SVM.
+\end{warnbox}
+
+% ───────────────────────────────────────────────────
+\section{Neural Networks (MLPClassifier)}
+
+Neural networks consist of layers of interconnected neurons, where each connection has a learnable weight.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.9]
+  % Input layer
+  \foreach \i in {1,...,4} {
+    \node[neuron] (i\i) at (0, -\i*1.2+3) {$x_{\i}$};
+  }
+  % Hidden layer 1
+  \foreach \i in {1,...,5} {
+    \node[neuron, fill=secondary!15, draw=secondary] (h1\i) at (3, -\i*1.2+3.6) {};
+  }
+  % Hidden layer 2
+  \foreach \i in {1,...,3} {
+    \node[neuron, fill=secondary!15, draw=secondary] (h2\i) at (6, -\i*1.2+2.4) {};
+  }
+  % Output
+  \foreach \i in {1,...,2} {
+    \node[neuron, fill=accent!15, draw=accent] (o\i) at (9, -\i*1.2+1.8) {$\hat{y}_{\i}$};
+  }
+  % Connections
+  \foreach \i in {1,...,4} {
+    \foreach \j in {1,...,5} {
+      \draw[gray!40, thin] (i\i) -- (h1\j);
+    }
+  }
+  \foreach \i in {1,...,5} {
+    \foreach \j in {1,...,3} {
+      \draw[gray!40, thin] (h1\i) -- (h2\j);
+    }
+  }
+  \foreach \i in {1,...,3} {
+    \foreach \j in {1,...,2} {
+      \draw[gray!40, thin] (h2\i) -- (o\j);
+    }
+  }
+  % Labels
+  \node[below=0.5cm, font=\sffamily\small\color{primary}] at (0,-1.8) {Input};
+  \node[below=0.5cm, font=\sffamily\small\color{secondary}] at (3,-2.4) {Hidden 1};
+  \node[below=0.5cm, font=\sffamily\small\color{secondary}] at (6,-1.2) {Hidden 2};
+  \node[below=0.5cm, font=\sffamily\small\color{accent}] at (9,-0.6) {Output};
+
+  % Activation annotation
+  \node[font=\tiny\sffamily, right, text width=2.5cm] at (10,1) {
+    \textbf{Activations:}\\
+    ReLU: $\max(0,z)$\\
+    Tanh: $\frac{e^z-e^{-z}}{e^z+e^{-z}}$\\
+    Sigmoid: $\frac{1}{1+e^{-z}}$
+  };
+\end{tikzpicture}
+\caption{Feedforward neural network architecture}
+\end{figure}
+
+\begin{lstlisting}
+from sklearn.neural_network import MLPClassifier
+from sklearn.preprocessing import StandardScaler
+
+sc = StandardScaler()
+X_tr_s = sc.fit_transform(X_tr)
+X_te_s = sc.transform(X_te)
+
+mlp = MLPClassifier(hidden_layer_sizes=(100, 50),
+                    activation='relu', alpha=0.001,
+                    max_iter=1000, random_state=0)
+mlp.fit(X_tr_s, y_tr)
+print("Accuracy:", mlp.score(X_te_s, y_te))
+\end{lstlisting}
+
+% ───────────────────────────────────────────────────
+\section{Uncertainty Estimates}
+
+Most classifiers can provide uncertainty estimates via \texttt{decision\_function} and \texttt{predict\_proba}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.9]
+  % Left panel: decision function
+  \draw[->] (0,0) -- (5,0) node[right, font=\small] {$x$};
+  \draw[->] (0,-1.5) -- (0,2) node[above, font=\small] {$f(x)$};
+  \draw[primary, very thick, domain=0:5, samples=50] plot (\x, {1.5*tanh(\x-2.5)});
+  \draw[dashed, gray] (0,0) -- (5,0);
+  \node[font=\tiny\sffamily, right] at (5,1.2) {Class +1};
+  \node[font=\tiny\sffamily, right] at (5,-1.2) {Class --1};
+  \node[below, font=\small\sffamily\bfseries] at (2.5,-2) {\texttt{decision\_function}};
+
+  % Right panel: predict_proba
+  \begin{scope}[xshift=8cm]
+  \draw[->] (0,0) -- (5,0) node[right, font=\small] {$x$};
+  \draw[->] (0,0) -- (0,1.5) node[above, font=\small] {$P$};
+  \draw[primary, very thick, domain=0:5, samples=50] plot (\x, {1/(1+exp(-2*(\x-2.5)))});
+  \draw[accent, very thick, domain=0:5, samples=50] plot (\x, {1-1/(1+exp(-2*(\x-2.5)))});
+  \draw[dashed, gray] (0,0.5) -- (5,0.5) node[right, font=\tiny] {0.5};
+  \node[primary, font=\tiny\sffamily, right] at (4.5,1.1) {$P(+1)$};
+  \node[accent, font=\tiny\sffamily, right] at (4.5,0.1) {$P(-1)$};
+  \node[below, font=\small\sffamily\bfseries] at (2.5,-2) {\texttt{predict\_proba}};
+  \end{scope}
+\end{tikzpicture}
+\caption{Uncertainty estimates: decision function vs.\ predicted probabilities}
+\end{figure}
+
+\begin{lstlisting}
+clf.fit(X_tr, y_tr)
+proba = clf.predict_proba(X_te)    # shape: (n_samples, n_classes)
+confidence = proba.max(axis=1)     # max probability per sample
+\end{lstlisting}
+
+% ═══════════════════════════════════════════════════════════════
+\chapter{Unsupervised Learning}
+% ═══════════════════════════════════════════════════════════════
+
+\section{Preprocessing and Scaling}
+
+\begin{defbox}[Why Scale?]
+Many ML algorithms (SVM, KNN, Neural Networks, PCA) are sensitive to feature scales. A feature ranging 0--1000 would dominate one ranging 0--1.
+\end{defbox}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  scaler/.style={rectangle, draw, rounded corners, minimum width=3cm,
+    minimum height=1.2cm, text centered, font=\small\sffamily, line width=0.8pt}
+]
+  \node[scaler, fill=primary!10, draw=primary] (std) at (0,0) {\textbf{StandardScaler}\\$\frac{x - \mu}{\sigma}$};
+  \node[scaler, fill=secondary!10, draw=secondary] (mm) at (5,0) {\textbf{MinMaxScaler}\\$\frac{x - x_{\min}}{x_{\max} - x_{\min}}$};
+  \node[scaler, fill=accent!10, draw=accent] (rob) at (10,0) {\textbf{RobustScaler}\\$\frac{x - \text{median}}{\text{IQR}}$};
+
+  \node[font=\tiny\sffamily, below=0.3cm, text width=3cm, text centered] at (std.south) {Mean=0, Std=1\\Best default choice};
+  \node[font=\tiny\sffamily, below=0.3cm, text width=3cm, text centered] at (mm.south) {Range [0, 1]\\When bounded range needed};
+  \node[font=\tiny\sffamily, below=0.3cm, text width=3cm, text centered] at (rob.south) {Uses median/IQR\\Robust to outliers};
+\end{tikzpicture}
+\caption{Common scaling methods}
+\end{figure}
+
+\begin{warnbox}[Critical: Fit on Training Only]
+Always \texttt{fit} the scaler on training data only, then \texttt{transform} both train and test:
+\begin{lstlisting}[numbers=none, frame=none, xleftmargin=0pt, framexleftmargin=0pt]
+sc = StandardScaler()
+X_tr_s = sc.fit_transform(X_tr)   # fit + transform
+X_te_s = sc.transform(X_te)       # transform only!
+\end{lstlisting}
+\end{warnbox}
+
+% ───────────────────────────────────────────────────
+\section{Principal Component Analysis (PCA)}
+
+PCA finds directions of maximum variance and projects data onto them, reducing dimensionality while preserving as much information as possible.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.85]
+  \node[block, minimum width=2.3cm] (s1) at (0,0) {Center\\Data};
+  \node[block, minimum width=2.3cm] (s2) at (3.5,0) {Covariance\\Matrix};
+  \node[block, minimum width=2.3cm] (s3) at (7,0) {Eigen-\\decomposition};
+  \node[block, minimum width=2.3cm] (s4) at (10.5,0) {Sort by\\Eigenvalue};
+  \node[block2, minimum width=2.3cm] (s5) at (14,0) {Project onto\\Top-$k$};
+
+  \draw[arrow] (s1) -- (s2);
+  \draw[arrow] (s2) -- (s3);
+  \draw[arrow] (s3) -- (s4);
+  \draw[arrow] (s4) -- (s5);
+
+  \node[font=\tiny\sffamily\color{gray}] at (0,-1) {$n$ features};
+  \node[font=\tiny\sffamily\color{secondary}] at (14,-1) {$k \ll n$ features};
+\end{tikzpicture}
+\caption{PCA pipeline}
+\end{figure}
+
+\begin{lstlisting}
+from sklearn.decomposition import PCA
+
+pca = PCA(n_components=2)
+X_pca = pca.fit_transform(X_sc)
+print("Explained variance:", pca.explained_variance_ratio_)
+print("Total:", sum(pca.explained_variance_ratio_))
+\end{lstlisting}
+
+\begin{tipbox}
+Use \texttt{PCA(n\_components=0.95)} to automatically select enough components to explain 95\% of variance.
+\end{tipbox}
+
+% ───────────────────────────────────────────────────
+\section{Non-Negative Matrix Factorization (NMF)}
+
+NMF decomposes a non-negative matrix $V$ into two non-negative matrices:
+\[
+V \approx W \times H
+\]
+Unlike PCA, NMF produces \textbf{parts-based} representations --- components are additive, not subtractive.
+
+\begin{lstlisting}
+from sklearn.decomposition import NMF
+nmf = NMF(n_components=10, random_state=0)
+W = nmf.fit_transform(X)    # document-topic matrix
+H = nmf.components_         # topic-word matrix
+\end{lstlisting}
+
+% ───────────────────────────────────────────────────
+\section{t-SNE (t-Distributed Stochastic Neighbor Embedding)}
+
+t-SNE is a nonlinear dimensionality reduction technique optimized for \textbf{visualization} (typically 2D).
+
+\begin{notebox}[t-SNE Caveats]
+\begin{itemize}[leftmargin=*]
+  \item Distances between well-separated clusters are \textbf{not meaningful}
+  \item Results vary with \texttt{random\_state} --- run multiple times
+  \item \texttt{perplexity} controls local vs.\ global structure (try 5--50)
+  \item Cannot \texttt{transform} new data --- only \texttt{fit\_transform}
+\end{itemize}
+\end{notebox}
+
+\begin{lstlisting}
+from sklearn.manifold import TSNE
+tsne = TSNE(n_components=2, perplexity=30, random_state=0)
+X_2d = tsne.fit_transform(X)  # no separate transform!
+\end{lstlisting}
+
+% ───────────────────────────────────────────────────
+\section{Clustering}
+
+\subsection{k-Means}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.5cm]
+  \node[block, minimum width=2.5cm] (init) {Initialize\\$k$ centroids};
+  \node[block2, right=1cm of init, minimum width=2.5cm] (assign) {Assign points\\to nearest};
+  \node[block2, right=1cm of assign, minimum width=2.5cm] (update) {Update\\centroids};
+  \node[decision, right=1cm of update, minimum width=1.5cm] (conv) {Converged?};
+  \node[block3, right=1cm of conv, minimum width=2.5cm] (done) {Final\\Clusters};
+
+  \draw[arrow] (init) -- (assign);
+  \draw[arrow2] (assign) -- (update);
+  \draw[arrow2] (update) -- (conv);
+  \draw[arrow] (conv) -- node[above, font=\tiny] {Yes} (done);
+  \draw[dasharrow] (conv.south) -- ++(0,-0.8) -| node[below, pos=0.25, font=\tiny\color{gray}] {No} (assign.south);
+\end{tikzpicture}
+\caption{k-Means algorithm}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+\textbf{Strength} & \textbf{Limitation} \\
+\midrule
+Fast, scalable & Must specify $k$ in advance \\
+Simple to understand & Assumes spherical clusters \\
+Works well on compact clusters & Sensitive to initialization \\
+\bottomrule
+\end{tabularx}
+\caption{k-Means strengths and limitations}
+\end{table}
+
+\subsection{Agglomerative (Hierarchical) Clustering}
+
+Builds clusters bottom-up by merging the two closest clusters at each step.
+
+\begin{lstlisting}
+from sklearn.cluster import AgglomerativeClustering
+agg = AgglomerativeClustering(n_clusters=3, linkage='ward')
+labels = agg.fit_predict(X)
+\end{lstlisting}
+
+\textbf{Linkage methods}: \texttt{ward} (minimize variance, default), \texttt{complete} (max distance), \texttt{average} (mean distance), \texttt{single} (min distance).
+
+\subsection{DBSCAN}
+
+\begin{defbox}[DBSCAN]
+Density-Based Spatial Clustering of Applications with Noise. Groups points that are closely packed together, marking points in low-density regions as noise.
+\end{defbox}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=1.1]
+  % Core point
+  \fill[primary] (2,2) circle (4pt);
+  \draw[primary, dashed] (2,2) circle (0.8);
+  \fill[primary!60] (1.5,2.3) circle (3pt);
+  \fill[primary!60] (2.4,1.6) circle (3pt);
+  \fill[primary!60] (1.8,1.5) circle (3pt);
+  \fill[primary!60] (2.5,2.4) circle (3pt);
+  \fill[primary!60] (2.1,2.6) circle (3pt);
+  \node[font=\tiny\sffamily\bfseries, below] at (2,1) {\color{primary}Core Point};
+  \node[font=\tiny\sffamily, below=0.3cm] at (2,1) {$\geq$ min\_samples in $\varepsilon$};
+
+  % Border point
+  \fill[secondary] (5,2) circle (4pt);
+  \draw[secondary, dashed] (5,2) circle (0.8);
+  \fill[secondary!60] (4.6,2.3) circle (3pt);
+  \node[font=\tiny\sffamily\bfseries, below] at (5,1) {\color{secondary}Border Point};
+  \node[font=\tiny\sffamily, below=0.3cm] at (5,1) {Near a core point};
+
+  % Noise point
+  \fill[accent] (8,2) circle (4pt);
+  \draw[accent, dashed] (8,2) circle (0.8);
+  \node[font=\tiny\sffamily\bfseries, below] at (8,1) {\color{accent}Noise Point};
+  \node[font=\tiny\sffamily, below=0.3cm] at (8,1) {Not near any core};
+\end{tikzpicture}
+\caption{DBSCAN point types}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+\textbf{Parameter} & \textbf{Default} & \textbf{Effect} \\
+\midrule
+\texttt{eps} & 0.5 & Neighborhood radius \\
+\texttt{min\_samples} & 5 & Min points to form a dense region \\
+\bottomrule
+\end{tabularx}
+\caption{DBSCAN parameters}
+\end{table}
+
+\begin{tipbox}
+DBSCAN doesn't require specifying $k$, can find arbitrarily shaped clusters, and naturally detects outliers.
+\end{tipbox}
+
+\subsection{Clustering Evaluation}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{l l l X}
+\toprule
+\textbf{Metric} & \textbf{Range} & \textbf{Needs Labels?} & \textbf{Description} \\
+\midrule
+ARI & $[-1, 1]$ & Yes & Adjusted for chance agreement \\
+NMI & $[0, 1]$ & Yes & Normalized mutual information \\
+Silhouette & $[-1, 1]$ & No & Cohesion vs.\ separation \\
+\bottomrule
+\end{tabularx}
+\caption{Clustering evaluation metrics}
+\end{table}
+
+% ═══════════════════════════════════════════════════════════════
+\chapter{Feature Engineering}
+% ═══════════════════════════════════════════════════════════════
+
+\section{Categorical Encoding}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.85]
+  % Original
+  \node[block, minimum width=3cm] (orig) at (0,0) {Categorical\\Feature};
+
+  % One-Hot
+  \node[block2, minimum width=3.5cm] (oh) at (6,1.5) {One-Hot Encoding\\$[0, 1, 0, 0]$};
+
+  % Ordinal
+  \node[block3, minimum width=3.5cm] (ord) at (6,-1.5) {Ordinal Encoding\\$[0, 1, 2, 3]$};
+
+  \draw[arrow] (orig) -- node[above, font=\tiny, sloped] {Nominal (no order)} (oh);
+  \draw[arrow] (orig) -- node[below, font=\tiny, sloped] {Ordinal (has order)} (ord);
+
+  \node[font=\tiny\sffamily, right=0.3cm, text width=4cm] at (oh.east) {
+    Creates binary columns.\\Use for: color, city, brand
+  };
+  \node[font=\tiny\sffamily, right=0.3cm, text width=4cm] at (ord.east) {
+    Maps to integers.\\Use for: size (S/M/L), rating
+  };
+\end{tikzpicture}
+\caption{Categorical encoding strategies}
+\end{figure}
+
+\begin{lstlisting}
+import pandas as pd
+df = pd.get_dummies(df, columns=['color'])  # one-hot
+# Or with scikit-learn:
+from sklearn.preprocessing import OneHotEncoder
+enc = OneHotEncoder(sparse_output=False)
+X_enc = enc.fit_transform(X_cat)
+\end{lstlisting}
+
+\section{Binning and Polynomial Features}
+
+\textbf{Binning} discretizes continuous features into intervals, adding nonlinearity to linear models.
+
+\textbf{Polynomial features} create interaction terms and powers:
+\[
+[x_1, x_2] \rightarrow [1, x_1, x_2, x_1^2, x_1 x_2, x_2^2]
+\]
+
+\begin{lstlisting}
+from sklearn.preprocessing import KBinsDiscretizer, PolynomialFeatures
+
+# Binning
+binner = KBinsDiscretizer(n_bins=10, encode='onehot-dense')
+X_binned = binner.fit_transform(X)
+
+# Polynomial features
+poly = PolynomialFeatures(degree=2, include_bias=False)
+X_poly = poly.fit_transform(X)
+\end{lstlisting}
+
+\section{Feature Selection}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.8cm]
+  \node[block, minimum width=4cm] (uni) at (0,0) {\textbf{Univariate}\\Statistical tests\\(\texttt{SelectKBest})};
+  \node[block2, minimum width=4cm] (model) at (6,0) {\textbf{Model-based}\\Feature importance\\(\texttt{SelectFromModel})};
+  \node[block3, minimum width=4cm] (rfe) at (12,0) {\textbf{Iterative}\\Remove weakest\\(\texttt{RFE})};
+
+  \node[font=\tiny\sffamily, below=0.5cm, text width=3.5cm, text centered] at (uni.south) {Fast, ignores interactions.\\Good for initial filtering.};
+  \node[font=\tiny\sffamily, below=0.5cm, text width=3.5cm, text centered] at (model.south) {Captures interactions.\\Uses any model with \texttt{coef\_} or \texttt{feature\_importances\_}.};
+  \node[font=\tiny\sffamily, below=0.5cm, text width=3.5cm, text centered] at (rfe.south) {Most thorough.\\Expensive for many features.};
+
+  \draw[{Stealth}-{Stealth}, thick, gray] (1.5,-2.5) -- node[below, font=\small\sffamily\color{gray}] {Speed} node[above, font=\small\sffamily\color{gray}] {Accuracy} (10.5,-2.5);
+\end{tikzpicture}
+\caption{Feature selection methods}
+\end{figure}
+
+\section{Nonlinear Transformations}
+
+When features have skewed distributions, transformations can help linear models:
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+\textbf{Transform} & \textbf{Formula} & \textbf{When to Use} \\
+\midrule
+Log & $\log(x+1)$ & Right-skewed positive data (income, counts) \\
+Power (Box-Cox) & $(x^\lambda - 1)/\lambda$ & Any positive skewed data \\
+Yeo-Johnson & Extended Box-Cox & Can handle negative values \\
+\bottomrule
+\end{tabularx}
+\caption{Nonlinear transformations}
+\end{table}
+
+\begin{lstlisting}
+from sklearn.preprocessing import PowerTransformer
+pt = PowerTransformer(method='yeo-johnson')
+X_t = pt.fit_transform(X)
+\end{lstlisting}
+
+% ═══════════════════════════════════════════════════════════════
+\chapter{Model Evaluation and Selection}
+% ═══════════════════════════════════════════════════════════════
+
+\section{Cross-Validation}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.65]
+  \foreach \fold in {1,...,5} {
+    \pgfmathsetmacro{\y}{-\fold*1.3+1.3}
+    \node[font=\small\sffamily, left] at (-0.3, \y) {Fold \fold:};
+    \foreach \i in {1,...,5} {
+      \pgfmathsetmacro{\x}{(\i-1)*2.2}
+      \ifnum\i=\fold
+        \fill[accent!30] (\x, \y-0.4) rectangle (\x+2, \y+0.4);
+        \draw[accent, thick] (\x, \y-0.4) rectangle (\x+2, \y+0.4);
+        \node[font=\tiny\sffamily\bfseries, accent] at (\x+1, \y) {Test};
+      \else
+        \fill[primary!15] (\x, \y-0.4) rectangle (\x+2, \y+0.4);
+        \draw[primary] (\x, \y-0.4) rectangle (\x+2, \y+0.4);
+        \node[font=\tiny\sffamily, primary] at (\x+1, \y) {Train};
+      \fi
+    }
+  }
+  \node[font=\small\sffamily\bfseries] at (5, 2) {5-Fold Cross-Validation};
+\end{tikzpicture}
+\caption{5-fold cross-validation: each fold serves as test set once}
+\end{figure}
+
+\begin{lstlisting}
+from sklearn.model_selection import cross_val_score
+scores = cross_val_score(clf, X, y, cv=5, scoring='accuracy')
+print(f"CV Accuracy: {scores.mean():.3f} +/- {scores.std():.3f}")
+\end{lstlisting}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+\textbf{CV Strategy} & \textbf{Description} \\
+\midrule
+\texttt{KFold} & Standard $k$-fold split \\
+\texttt{StratifiedKFold} & Preserves class proportions (default for classifiers) \\
+\texttt{LeaveOneOut} & Each sample is a test set once ($n$ folds) \\
+\texttt{ShuffleSplit} & Random train/test splits, allows repeated splits \\
+\bottomrule
+\end{tabularx}
+\caption{Cross-validation strategies}
+\end{table}
+
+% ───────────────────────────────────────────────────
+\section{Grid Search}
+
+Systematically try all combinations of hyperparameters:
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.8]
+  % Grid
+  \draw[step=1, gray!30, thin] (0,0) grid (5,5);
+  \foreach \i in {0,...,4} {
+    \node[font=\tiny\sffamily, below] at (\i+0.5, 0) {$C=10^{\i}$};
+    \node[font=\tiny\sffamily, left] at (0, \i+0.5) {$\gamma=10^{\i}$};
+  }
+
+  % Heatmap colors
+  \foreach \i/\j/\c in {
+    0/0/10, 0/1/20, 0/2/30, 0/3/40, 0/4/50,
+    1/0/30, 1/1/50, 1/2/70, 1/3/60, 1/4/40,
+    2/0/50, 2/1/70, 2/2/95, 2/3/80, 2/4/60,
+    3/0/40, 3/1/60, 3/2/80, 3/3/70, 3/4/50,
+    4/0/30, 4/1/40, 4/2/60, 4/3/50, 4/4/30
+  } {
+    \pgfmathsetmacro{\alpha}{\c/100}
+    \fill[primary, opacity=\alpha] (\i, \j) rectangle (\i+1, \j+1);
+  }
+
+  % Best
+  \draw[accent, very thick] (2,2) rectangle (3,3);
+  \node[font=\tiny\bfseries\color{white}] at (2.5,2.5) {Best};
+
+  \node[font=\small\sffamily\bfseries, above] at (2.5,5.3) {Grid Search Heatmap};
+  \node[font=\small\sffamily, right] at (5.5,2.5) {Darker = higher score};
+\end{tikzpicture}
+\caption{Grid search over C and gamma parameters}
+\end{figure}
+
+\begin{lstlisting}
+from sklearn.model_selection import GridSearchCV
+
+param_grid = {'C': [0.1, 1, 10], 'gamma': [0.01, 0.1, 1]}
+gs = GridSearchCV(SVC(), param_grid, cv=5)
+gs.fit(X_tr, y_tr)
+print("Best params:", gs.best_params_)
+print("Best score:", gs.best_score_)
+print("Test score:", gs.score(X_te, y_te))
+\end{lstlisting}
+
+\begin{notebox}[RandomizedSearchCV]
+When the parameter space is large, use \texttt{RandomizedSearchCV} to sample random combinations instead of exhaustive search. Often finds good parameters much faster.
+\end{notebox}
+
+% ───────────────────────────────────────────────────
+\section{Evaluation Metrics}
+
+\subsection{Classification Metrics}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.8]
+  % Confusion matrix
+  \draw[thick] (0,0) rectangle (6,6);
+  \draw[thick] (3,0) -- (3,6);
+  \draw[thick] (0,3) -- (6,3);
+
+  % Headers
+  \node[font=\small\sffamily\bfseries, rotate=90] at (-1, 1.5) {Actual Neg.};
+  \node[font=\small\sffamily\bfseries, rotate=90] at (-1, 4.5) {Actual Pos.};
+  \node[font=\small\sffamily\bfseries] at (1.5, 6.5) {Pred.\ Neg.};
+  \node[font=\small\sffamily\bfseries] at (4.5, 6.5) {Pred.\ Pos.};
+
+  % Cells
+  \fill[secondary!20] (0,3) rectangle (3,6);
+  \node[font=\large\bfseries, secondary] at (1.5,4.5) {TP};
+
+  \fill[accent!20] (3,3) rectangle (6,6);
+  \node[font=\large\bfseries, accent] at (4.5,4.5) {FP};
+
+  \fill[accent!20] (0,0) rectangle (3,3);
+  \node[font=\large\bfseries, accent] at (1.5,1.5) {FN};
+
+  \fill[secondary!20] (3,0) rectangle (6,3);
+  \node[font=\large\bfseries, secondary] at (4.5,1.5) {TN};
+
+  % Formulas
+  \node[font=\small\sffamily, right, text width=6cm] at (7, 5) {
+    $\text{Precision} = \frac{TP}{TP + FP}$\\[5pt]
+    $\text{Recall} = \frac{TP}{TP + FN}$\\[5pt]
+    $\text{F1} = 2 \cdot \frac{\text{Prec} \times \text{Rec}}{\text{Prec} + \text{Rec}}$\\[5pt]
+    $\text{Accuracy} = \frac{TP + TN}{TP + TN + FP + FN}$
+  };
+\end{tikzpicture}
+\caption{Confusion matrix and derived metrics}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+\textbf{Metric} & \textbf{Focus} & \textbf{Use When} \\
+\midrule
+Accuracy & Overall & Balanced classes \\
+Precision & False positives & Cost of FP is high (spam detection) \\
+Recall & False negatives & Cost of FN is high (disease screening) \\
+F1 Score & Balance P \& R & Imbalanced classes \\
+AUC-ROC & Ranking ability & Comparing models across thresholds \\
+\bottomrule
+\end{tabularx}
+\caption{When to use which metric}
+\end{table}
+
+\subsection{Regression Metrics}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+\textbf{Metric} & \textbf{Formula} & \textbf{Notes} \\
+\midrule
+MSE & $\frac{1}{n}\sum(y_i - \hat{y}_i)^2$ & Penalizes large errors \\
+RMSE & $\sqrt{\text{MSE}}$ & Same units as target \\
+MAE & $\frac{1}{n}\sum|y_i - \hat{y}_i|$ & Robust to outliers \\
+$R^2$ & $1 - \frac{\sum(y_i - \hat{y}_i)^2}{\sum(y_i - \bar{y})^2}$ & 1 = perfect, 0 = mean baseline \\
+\bottomrule
+\end{tabularx}
+\caption{Regression evaluation metrics}
+\end{table}
+
+
+% ═══════════════════════════════════════════════════════════════
+\chapter{Pipelines}
+% ═══════════════════════════════════════════════════════════════
+
+\section{Why Pipelines?}
+
+Pipelines chain preprocessing and modeling steps into a single object, preventing data leakage and simplifying code.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.3cm]
+  \node[block, minimum width=2.5cm, minimum height=1cm] (s1) at (0,0) {StandardScaler\\\texttt{.fit\_transform()}};
+  \node[block, minimum width=2.5cm, minimum height=1cm] (s2) at (4,0) {PCA\\\texttt{.fit\_transform()}};
+  \node[block, minimum width=2.5cm, minimum height=1cm] (s3) at (8,0) {SelectKBest\\\texttt{.fit\_transform()}};
+  \node[block2, minimum width=2.5cm, minimum height=1cm] (s4) at (12,0) {LogisticReg\\\texttt{.fit()}};
+
+  \draw[arrow] (s1) -- (s2);
+  \draw[arrow] (s2) -- (s3);
+  \draw[arrow] (s3) -- (s4);
+
+  % Brace
+  \draw[decorate, decoration={brace, amplitude=8pt, mirror}, thick, primary]
+    (-1.3,-0.8) -- (9.3,-0.8) node[midway, below=10pt, font=\small\sffamily\color{primary}] {Transformers: \texttt{fit\_transform(X, y)}};
+  \draw[decorate, decoration={brace, amplitude=8pt, mirror}, thick, secondary]
+    (10.7,-0.8) -- (13.3,-0.8) node[midway, below=10pt, font=\small\sffamily\color{secondary}] {Estimator: \texttt{fit(X, y)}};
+
+  \node[font=\small\sffamily\bfseries, above] at (6, 1) {\texttt{pipeline.fit(X\_train, y\_train)}};
+\end{tikzpicture}
+\caption{Pipeline: transformers + final estimator}
+\end{figure}
+
+\begin{lstlisting}
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+
+# Explicit naming
+pipe = Pipeline([
+    ("scaler", StandardScaler()),
+    ("svm", SVC(C=10, gamma=0.1))
+])
+
+# Shorthand (auto-naming)
+pipe = make_pipeline(StandardScaler(), SVC(C=10, gamma=0.1))
+
+pipe.fit(X_tr, y_tr)
+print("Score:", pipe.score(X_te, y_te))
+\end{lstlisting}
+
+\subsection{Grid Search with Pipelines}
+
+Use double underscore to access step parameters:
+
+\begin{lstlisting}
+from sklearn.model_selection import GridSearchCV
+
+param_grid = {
+    'svc__C': [0.1, 1, 10],
+    'svc__gamma': [0.01, 0.1, 1]
+}
+gs = GridSearchCV(pipe, param_grid, cv=5)
+gs.fit(X_tr, y_tr)
+\end{lstlisting}
+
+\begin{warnbox}[Data Leakage]
+Without pipelines, you might accidentally fit the scaler on test data. Pipelines ensure that during cross-validation, preprocessing is fit only on each training fold.
+\end{warnbox}
+
+
+% ═══════════════════════════════════════════════════════════════
+\chapter{Working with Text Data}
+% ═══════════════════════════════════════════════════════════════
+
+\section{Bag of Words and TF-IDF}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=0.3cm, scale=0.85]
+  \node[block, minimum width=2.5cm] (raw) at (0,0) {Raw Text\\``the cat sat''};
+  \node[block, minimum width=2.5cm] (tok) at (4,0) {Tokenize\\[the, cat, sat]};
+  \node[block, minimum width=2.5cm] (vocab) at (8,0) {Build\\Vocabulary};
+  \node[block2, minimum width=2.5cm] (vec) at (12,0) {Count Vector\\$[1, 1, 1, 0, \ldots]$};
+  \node[block3, minimum width=2.5cm] (tfidf) at (12,-2) {TF-IDF\\Reweight};
+
+  \draw[arrow] (raw) -- (tok);
+  \draw[arrow] (tok) -- (vocab);
+  \draw[arrow] (vocab) -- (vec);
+  \draw[arrow] (vec) -- (tfidf);
+\end{tikzpicture}
+\caption{Text vectorization pipeline}
+\end{figure}
+
+\begin{defbox}[TF-IDF]
+Term Frequency--Inverse Document Frequency:
+\[
+\text{tf-idf}(t, d) = \text{tf}(t, d) \times \log\frac{N}{\text{df}(t)}
+\]
+Words that appear often in a document but rarely across documents get high scores.
+\end{defbox}
+
+\begin{lstlisting}
+from sklearn.feature_extraction.text import (
+    CountVectorizer, TfidfVectorizer)
+
+# Bag of Words
+vect = CountVectorizer(stop_words='english', min_df=5)
+X_bow = vect.fit_transform(corpus)
+
+# TF-IDF (preferred for most tasks)
+tfidf = TfidfVectorizer(stop_words='english',
+                         min_df=5, max_df=0.7)
+X_tfidf = tfidf.fit_transform(corpus)
+\end{lstlisting}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+\textbf{Parameter} & \textbf{Effect} \\
+\midrule
+\texttt{stop\_words='english'} & Remove common words (the, is, at, \ldots) \\
+\texttt{min\_df=5} & Ignore terms appearing in fewer than 5 documents \\
+\texttt{max\_df=0.7} & Ignore terms appearing in $>$70\% of documents \\
+\texttt{ngram\_range=(1,2)} & Include unigrams and bigrams \\
+\texttt{max\_features=10000} & Limit vocabulary size \\
+\bottomrule
+\end{tabularx}
+\caption{Vectorizer parameters}
+\end{table}
+
+% ───────────────────────────────────────────────────
+\section{Topic Modeling}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.8]
+  % LDA generative model
+  \node[block, minimum width=4cm] (prior) at (6,7) {Dirichlet Prior ($\alpha$)};
+
+  \node[block2, minimum width=3cm] (d1) at (1,4.5) {Doc 1\\60\% Sports\\40\% Politics};
+  \node[block2, minimum width=3cm] (d2) at (6,4.5) {Doc 2\\10\% Sports\\90\% Science};
+  \node[block2, minimum width=3cm] (d3) at (11,4.5) {Doc 3\\80\% Sports\\20\% Politics};
+
+  \draw[arrow] (prior) -- (d1);
+  \draw[arrow] (prior) -- (d2);
+  \draw[arrow] (prior) -- (d3);
+
+  \node[block3, minimum width=2.5cm, font=\tiny\sffamily] (t1) at (1,2) {Sports:\\game, team,\\win, play};
+  \node[block3, minimum width=2.5cm, font=\tiny\sffamily] (t2) at (6,2) {Politics:\\vote, election,\\policy, gov};
+  \node[block3, minimum width=2.5cm, font=\tiny\sffamily] (t3) at (11,2) {Science:\\research, data,\\study, lab};
+
+  \draw[arrow, thin] (d1) -- (t1);
+  \draw[arrow, thin] (d1) -- (t2);
+  \draw[arrow, thin] (d2) -- (t3);
+  \draw[arrow, thin] (d3) -- (t1);
+  \draw[arrow, thin] (d3) -- (t2);
+
+  \node[font=\small\sffamily\bfseries] at (6, 8) {LDA: Latent Dirichlet Allocation};
+  \node[font=\tiny\sffamily\color{gray}] at (6, 0.8) {Each document is a mixture of topics; each topic is a distribution over words};
+\end{tikzpicture}
+\caption{LDA generative model}
+\end{figure}
+
+\begin{lstlisting}
+from sklearn.decomposition import LatentDirichletAllocation
+
+lda = LatentDirichletAllocation(n_components=5, random_state=0,
+                                 learning_method='batch')
+X_topics = lda.fit_transform(X_counts)
+
+# Print top words per topic
+for i, topic in enumerate(lda.components_):
+    top_words = [feat_names[j] for j in topic.argsort()[:-11:-1]]
+    print(f"Topic {i}: {', '.join(top_words)}")
+\end{lstlisting}
+
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+\textbf{Method} & \textbf{Input} & \textbf{Strengths} \\
+\midrule
+LDA & Raw counts & Probabilistic, topic proportions sum to 1 \\
+NMF & TF-IDF & Faster, often more coherent topics \\
+\bottomrule
+\end{tabularx}
+\caption{Topic modeling methods comparison}
+\end{table}
+
+
+% ═══════════════════════════════════════════════════════════════
+\chapter{Quick Reference}
+% ═══════════════════════════════════════════════════════════════
+
+\section{Algorithm Selection Flowchart}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=1cm,
+  decision2/.style={diamond, draw=primary, fill=primary!10,
+    minimum height=0.8cm, text centered, font=\small\sffamily,
+    aspect=2.5, line width=0.8pt, text width=2.5cm},
+  scale=0.85
+]
+  \node[decision2] (start) {Have labels?};
+
+  % Supervised branch
+  \node[decision2, below left=1.5cm and 2cm of start] (type) {Classification or Regression?};
+
+  % Classification
+  \node[block2, below left=1.5cm and 1cm of type, minimum width=2cm, font=\tiny\sffamily] (cls1) {LogisticReg\\(linear, fast)};
+  \node[block2, below=0.5cm of cls1, minimum width=2cm, font=\tiny\sffamily] (cls2) {SVM/RBF\\(nonlinear)};
+  \node[block2, below=0.5cm of cls2, minimum width=2cm, font=\tiny\sffamily] (cls3) {Random Forest\\(robust default)};
+  \node[block2, below=0.5cm of cls3, minimum width=2cm, font=\tiny\sffamily] (cls4) {Gradient Boost\\(best accuracy)};
+
+  % Regression
+  \node[block, below right=1.5cm and 1cm of type, minimum width=2cm, font=\tiny\sffamily] (reg1) {Ridge/Lasso\\(linear)};
+  \node[block, below=0.5cm of reg1, minimum width=2cm, font=\tiny\sffamily] (reg2) {SVR\\(nonlinear)};
+  \node[block, below=0.5cm of reg2, minimum width=2cm, font=\tiny\sffamily] (reg3) {RF Regressor\\(robust)};
+
+  % Unsupervised branch
+  \node[decision2, below right=1.5cm and 2cm of start] (utype) {Goal?};
+
+  \node[block3, below left=1.5cm and 0.5cm of utype, minimum width=2cm, font=\tiny\sffamily] (dim) {PCA\\(dim reduction)};
+  \node[block3, below=0.5cm of dim, minimum width=2cm, font=\tiny\sffamily] (vis) {t-SNE\\(visualization)};
+
+  \node[block3, below right=1.5cm and 0.5cm of utype, minimum width=2cm, font=\tiny\sffamily] (cl1) {k-Means\\(spherical)};
+  \node[block3, below=0.5cm of cl1, minimum width=2cm, font=\tiny\sffamily] (cl2) {DBSCAN\\(arbitrary shape)};
+
+  % Edges
+  \draw[arrow] (start) -- node[left, font=\tiny] {Yes} (type);
+  \draw[arrow] (start) -- node[right, font=\tiny] {No} (utype);
+  \draw[arrow] (type) -- node[left, font=\tiny] {Classif.} (cls1);
+  \draw[arrow] (type) -- node[right, font=\tiny] {Regress.} (reg1);
+  \draw[arrow] (utype) -- node[left, font=\tiny] {Reduce dims} (dim);
+  \draw[arrow] (utype) -- node[right, font=\tiny] {Find groups} (cl1);
+\end{tikzpicture}
+\caption{Algorithm selection guide}
+\end{figure}
+
+\section{Common Imports Cheat Sheet}
+
+\begin{lstlisting}[title={\small\sffamily\bfseries Essential scikit-learn imports}]
+# Data
+from sklearn.datasets import load_iris, load_breast_cancer
+from sklearn.model_selection import train_test_split
+
+# Preprocessing
+from sklearn.preprocessing import StandardScaler, MinMaxScaler
+from sklearn.preprocessing import OneHotEncoder, PolynomialFeatures
+
+# Models
+from sklearn.linear_model import LogisticRegression, Ridge, Lasso
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.ensemble import GradientBoostingClassifier
+from sklearn.svm import SVC
+from sklearn.neural_network import MLPClassifier
+
+# Unsupervised
+from sklearn.decomposition import PCA, NMF
+from sklearn.cluster import KMeans, DBSCAN
+from sklearn.manifold import TSNE
+
+# Evaluation
+from sklearn.model_selection import cross_val_score, GridSearchCV
+from sklearn.metrics import accuracy_score, classification_report
+from sklearn.metrics import confusion_matrix, roc_auc_score
+
+# Pipeline
+from sklearn.pipeline import Pipeline, make_pipeline
+\end{lstlisting}
+
+\section{Model Comparison Summary}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{l c c c c X}
+\toprule
+\textbf{Model} & \textbf{Speed} & \textbf{Scale?} & \textbf{Interp.} & \textbf{Nonlinear} & \textbf{Best For} \\
+\midrule
+KNN & Med & Yes & Low & Yes & Small data, few features \\
+Linear & Fast & No & High & No & Baseline, many features \\
+Trees & Fast & No & High & Yes & Interpretability \\
+RF & Med & No & Med & Yes & Robust default \\
+GB & Slow & No & Med & Yes & Best accuracy \\
+SVM & Slow & Yes & Low & Yes & Medium-sized data \\
+MLP & Slow & Yes & Low & Yes & Complex patterns \\
+\bottomrule
+\end{tabularx}
+\caption{Supervised learning models at a glance}
+\end{table}
+
+\vfill
+\begin{center}
+\large\sffamily\color{gray}
+--- End of Guide ---\\[0.5cm]
+\normalsize
+Generated from ``Introduction to Machine Learning with Python''\\
+by Andreas M\"uller \& Sarah Guido
+\end{center}
+
+\end{document}

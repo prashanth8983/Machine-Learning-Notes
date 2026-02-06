@@ -1,0 +1,257 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes,arrows.meta,positioning,calc,decorations.pathreplacing}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage{hyperref}
+
+\definecolor{primary}{HTML}{1565C0}
+\definecolor{secondary}{HTML}{2E7D32}
+\definecolor{accent}{HTML}{E65100}
+\definecolor{codebg}{HTML}{F5F5F5}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebg},
+  keywordstyle=\color{primary}\bfseries,
+  stringstyle=\color{secondary},
+  commentstyle=\color{gray}\itshape,
+  frame=single,
+  rulecolor=\color{gray!30},
+  breaklines=true,
+  showstringspaces=false,
+}
+
+\newtcolorbox{tipbox}[1][Tip]{colback=green!5,colframe=secondary,title=#1}
+\newtcolorbox{warnbox}[1][Warning]{colback=orange!5,colframe=accent,title=#1}
+\newtcolorbox{notebox}[1][Note]{colback=blue!5,colframe=primary,title=#1}
+
+\tikzset{
+  block/.style={rectangle,draw=primary,fill=primary!10,rounded corners,minimum height=0.8cm,minimum width=2cm,font=\small\sffamily},
+  arrow/.style={-{Stealth[length=5pt]},thick,primary},
+}
+
+\title{\textcolor{primary}{\textbf{Scikit-learn Pipelines}}\\\large Building Reproducible ML Workflows}
+\author{Machine Learning Notes}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+A \textbf{Pipeline} chains multiple processing steps into a single estimator. This prevents data leakage, simplifies code, and ensures consistent preprocessing between training and prediction.
+
+\section{Pipeline Flow Diagram}
+
+\begin{center}
+\begin{tikzpicture}[node distance=0.8cm]
+  % Input
+  \node[block, fill=gray!20, minimum width=2cm] (data) {Raw Data};
+
+  % Steps
+  \node[block, right=1cm of data, minimum width=2.5cm, fill=primary!20] (impute) {Imputer};
+  \node[block, right=0.8cm of impute, minimum width=2.5cm, fill=primary!20] (scale) {Scaler};
+  \node[block, right=0.8cm of scale, minimum width=2.5cm, fill=secondary!20] (model) {Model};
+
+  % Output
+  \node[block, right=1cm of model, fill=gray!20, minimum width=2cm] (pred) {Predictions};
+
+  % Arrows
+  \draw[arrow] (data) -- (impute);
+  \draw[arrow] (impute) -- (scale);
+  \draw[arrow] (scale) -- (model);
+  \draw[arrow] (model) -- (pred);
+
+  % Labels
+  \node[above=0.3cm of impute,font=\footnotesize] {Transform};
+  \node[above=0.3cm of scale,font=\footnotesize] {Transform};
+  \node[above=0.3cm of model,font=\footnotesize] {Estimator};
+
+  % Fit/Transform flow
+  \draw[decorate,decoration={brace,amplitude=8pt,mirror},thick] (1.5,-0.8) -- (10,-0.8)
+    node[midway,below=10pt,font=\small] {\texttt{pipeline.fit(X\_train, y\_train)}};
+\end{tikzpicture}
+\end{center}
+
+\section{Basic Pipeline}
+
+\begin{lstlisting}
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+
+# Method 1: Explicit names
+pipeline = Pipeline([
+    ('imputer', SimpleImputer(strategy='mean')),
+    ('scaler', StandardScaler()),
+    ('classifier', LogisticRegression())
+])
+
+# Method 2: Auto-generated names (simpler)
+pipeline = make_pipeline(
+    SimpleImputer(strategy='mean'),
+    StandardScaler(),
+    LogisticRegression()
+)
+
+# Use like any estimator
+pipeline.fit(X_train, y_train)
+predictions = pipeline.predict(X_test)
+score = pipeline.score(X_test, y_test)
+\end{lstlisting}
+
+\section{Data Leakage}
+
+\begin{warnbox}[The Data Leakage Problem]
+\textbf{Without Pipeline:}
+\begin{lstlisting}
+# WRONG! Scaler sees test data during fit
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)  # Leaks test info!
+X_train, X_test = train_test_split(X_scaled, ...)
+\end{lstlisting}
+Information from the test set ``leaks'' into the training process, leading to overly optimistic performance estimates.
+\end{warnbox}
+
+\begin{center}
+\begin{tikzpicture}[scale=0.85]
+  % Wrong way
+  \node[font=\bfseries,red] at (2,3) {WRONG};
+  \draw[thick,red!50] (0,0) rectangle (4,2.5);
+  \node[block,fill=red!20,minimum width=3.5cm] at (2,1.8) {fit\_transform(ALL data)};
+  \node[block,fill=gray!20,minimum width=1.5cm] at (1,0.6) {Train};
+  \node[block,fill=gray!20,minimum width=1.5cm] at (3,0.6) {Test};
+  \draw[thick,red,->] (2,1.3) -- (1,1) -- (1,0.9);
+  \draw[thick,red,->] (2,1.3) -- (3,1) -- (3,0.9);
+
+  % Right way
+  \node[font=\bfseries,secondary] at (8,3) {CORRECT (Pipeline)};
+  \draw[thick,secondary!50] (5.5,0) rectangle (10.5,2.5);
+  \node[block,fill=secondary!20,minimum width=1.5cm] at (6.5,1.8) {fit\_transform};
+  \node[block,fill=secondary!20,minimum width=1.5cm] at (9.5,1.8) {transform only};
+  \node[block,fill=gray!20,minimum width=1.5cm] at (6.5,0.6) {Train};
+  \node[block,fill=gray!20,minimum width=1.5cm] at (9.5,0.6) {Test};
+  \draw[thick,secondary,->] (6.5,1.3) -- (6.5,0.9);
+  \draw[thick,secondary,->] (9.5,1.3) -- (9.5,0.9);
+\end{tikzpicture}
+\end{center}
+
+\begin{tipbox}[Pipeline Guarantees]
+When you call \texttt{pipeline.fit(X\_train, y\_train)}, each transformer is fit \textbf{only} on training data. During \texttt{predict()}, only \texttt{transform()} is called.
+\end{tipbox}
+
+\section{ColumnTransformer for Mixed Data}
+
+\begin{lstlisting}
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+# Different preprocessing for different columns
+preprocessor = ColumnTransformer([
+    ('num', StandardScaler(), ['age', 'income', 'balance']),
+    ('cat', OneHotEncoder(), ['gender', 'occupation'])
+])
+
+# Combine with model
+pipeline = Pipeline([
+    ('preprocess', preprocessor),
+    ('classifier', LogisticRegression())
+])
+\end{lstlisting}
+
+\section{Grid Search with Pipelines}
+
+\begin{lstlisting}
+from sklearn.model_selection import GridSearchCV
+
+# Parameter names: stepname__parametername
+param_grid = {
+    'simpleimputer__strategy': ['mean', 'median'],
+    'logisticregression__C': [0.1, 1, 10],
+    'logisticregression__penalty': ['l1', 'l2']
+}
+
+grid_search = GridSearchCV(pipeline, param_grid, cv=5)
+grid_search.fit(X_train, y_train)
+
+print(grid_search.best_params_)
+# {'logisticregression__C': 1,
+#  'logisticregression__penalty': 'l2',
+#  'simpleimputer__strategy': 'mean'}
+\end{lstlisting}
+
+\begin{notebox}[Accessing Pipeline Components]
+\begin{lstlisting}
+# Access by name
+pipeline.named_steps['scaler']
+
+# Access by index
+pipeline[0]  # First transformer
+
+# Get feature names after preprocessing
+pipeline[:-1].get_feature_names_out()
+\end{lstlisting}
+\end{notebox}
+
+\section{Complete Example}
+
+\begin{lstlisting}
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import cross_val_score
+
+# Define column types
+numeric_features = ['age', 'fare']
+categorical_features = ['sex', 'embarked']
+
+# Build preprocessing
+numeric_transformer = Pipeline([
+    ('imputer', SimpleImputer(strategy='median')),
+    ('scaler', StandardScaler())
+])
+
+categorical_transformer = Pipeline([
+    ('imputer', SimpleImputer(strategy='constant', fill_value='missing')),
+    ('onehot', OneHotEncoder(handle_unknown='ignore'))
+])
+
+preprocessor = ColumnTransformer([
+    ('num', numeric_transformer, numeric_features),
+    ('cat', categorical_transformer, categorical_features)
+])
+
+# Full pipeline
+clf = Pipeline([
+    ('preprocessor', preprocessor),
+    ('classifier', RandomForestClassifier(n_estimators=100))
+])
+
+# Cross-validation handles everything correctly
+scores = cross_val_score(clf, X, y, cv=5)
+\end{lstlisting}
+
+\section{Summary}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Pipeline}: chains transformers and estimator into one object
+  \item \textbf{Prevents data leakage}: transformers fit only on training data
+  \item \textbf{ColumnTransformer}: apply different preprocessing to different columns
+  \item \textbf{Grid search}: use \texttt{stepname\_\_param} syntax for tuning
+  \item Always use pipelines for reproducible, leak-free workflows
+\end{itemize}
+
+\end{document}

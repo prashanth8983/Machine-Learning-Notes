@@ -1,0 +1,239 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes,arrows.meta,positioning,calc,decorations.pathreplacing}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage{hyperref}
+
+\definecolor{primary}{HTML}{1565C0}
+\definecolor{secondary}{HTML}{2E7D32}
+\definecolor{accent}{HTML}{E65100}
+\definecolor{codebg}{HTML}{F5F5F5}
+
+\newtcolorbox{tipbox}[1][Tip]{colback=green!5,colframe=secondary,title=#1}
+\newtcolorbox{warnbox}[1][Warning]{colback=orange!5,colframe=accent,title=#1}
+\newtcolorbox{notebox}[1][Note]{colback=blue!5,colframe=primary,title=#1}
+
+\lstset{
+  language=Python, basicstyle=\ttfamily\small, backgroundcolor=\color{codebg},
+  keywordstyle=\color{primary}\bfseries, stringstyle=\color{secondary},
+  commentstyle=\color{gray}\itshape, frame=single, rulecolor=\color{gray!30},
+  breaklines=true, showstringspaces=false,
+}
+
+\tikzset{
+  block/.style={rectangle, draw=primary, fill=primary!10, rounded corners, minimum height=0.8cm, minimum width=2cm, font=\small\sffamily},
+  arrow/.style={-{Stealth[length=5pt]}, thick, primary},
+}
+
+\title{
+  \vspace{-1.5cm}
+  {\color{primary}\rule{\linewidth}{2pt}}\\[0.4cm]
+  {\Huge\bfseries\color{primary} Chapter 4: Feature Engineering}\\[0.2cm]
+  {\Large\color{gray} Transforming Raw Data into Effective Features}\\[0.3cm]
+  {\color{primary}\rule{\linewidth}{2pt}}
+}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+\vspace{-1cm}
+\tableofcontents
+\vspace{0.5cm}
+
+\section{Why Feature Engineering Matters}
+
+Feature engineering is the process of creating, transforming, and selecting input features to make ML algorithms work better. Often \emph{more impactful than algorithm choice}. Four complementary strategies:
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Categorical encoding} --- discrete labels to numbers.
+  \item \textbf{Binning and polynomial expansion} --- capture nonlinear patterns.
+  \item \textbf{Feature selection} --- remove irrelevant/redundant variables.
+  \item \textbf{Nonlinear transformations} --- reshape distributions.
+\end{enumerate}
+
+\section{The Feature Engineering Pipeline}
+
+\begin{center}
+\begin{tikzpicture}[node distance=0.6cm and 0.4cm]
+  \node[block, fill=gray!15, text width=1.8cm, align=center] (raw) {Raw\\Data};
+  \node[block, fill=primary!15, right=0.6cm of raw, text width=2cm, align=center] (cat) {Categorical\\Encoding};
+  \node[block, fill=secondary!15, right=0.6cm of cat, text width=2cm, align=center] (transform) {Feature\\Transforms};
+  \node[block, fill=accent!15, right=0.6cm of transform, text width=2cm, align=center] (expand) {Binning \&\\Polynomials};
+  \node[block, fill=purple!15, draw=purple, right=0.6cm of expand, text width=2cm, align=center] (select) {Feature\\Selection};
+  \node[block, fill=gray!15, right=0.6cm of select, text width=1.8cm, align=center] (model) {ML\\Model};
+  \draw[arrow] (raw) -- (cat);
+  \draw[arrow] (cat) -- (transform);
+  \draw[arrow] (transform) -- (expand);
+  \draw[arrow] (expand) -- (select);
+  \draw[arrow] (select) -- (model);
+  \draw[decorate,decoration={brace,amplitude=6pt,raise=4pt},thick,primary]
+    (cat.north west) -- (select.north east)
+    node[midway,above=10pt,font=\small\sffamily] {Fit on training data only (inside CV fold)};
+\end{tikzpicture}
+\end{center}
+
+\begin{warnbox}[Data Leakage]
+Every transformation that learns parameters must be fit on \emph{training data only}. Use \texttt{sklearn.pipeline.Pipeline} to guarantee this during cross-validation.
+\end{warnbox}
+
+\section{Categorical Features}
+
+\begin{center}
+\begin{tabular}{lp{4.5cm}p{4.5cm}}
+\toprule
+& \textbf{One-Hot Encoding} & \textbf{Ordinal Encoding} \\
+\midrule
+\textbf{Mechanism} & $k$ binary columns, one per category & Maps categories to $0, 1, \ldots, k{-}1$ \\
+\textbf{Implies order?} & No & Yes \\
+\textbf{Best for} & Nominal data; linear models & Ordinal data; tree-based models \\
+\textbf{Pitfall} & High-cardinality explosion & Spurious ordering \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{lstlisting}
+from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder
+from sklearn.compose import ColumnTransformer
+
+ct = ColumnTransformer([
+    ('onehot', OneHotEncoder(drop='first'), ['color', 'country']),
+    ('ordinal', OrdinalEncoder(categories=[['S','M','L','XL']]), ['size']),
+])
+X_enc = ct.fit_transform(X)
+\end{lstlisting}
+
+\begin{tipbox}[High Cardinality]
+When a feature has $>$20 unique values, consider \textbf{target encoding} or \textbf{feature hashing} instead of one-hot.
+\end{tipbox}
+
+\section{Binning and Polynomial Features}
+
+\subsection{Binning (Discretization)}
+Converts continuous features to discrete intervals --- linear models learn a step function.
+
+\begin{center}
+\begin{tabular}{lp{7cm}}
+\toprule
+\textbf{Strategy} & \textbf{Description} \\
+\midrule
+\texttt{uniform} & Equal-width bins \\
+\texttt{quantile} & Equal number of samples per bin \\
+\texttt{kmeans} & Bin edges by $k$-means \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Polynomial Features}
+For $[x_1, x_2]$ at degree 2: $[1, x_1, x_2, x_1^2, x_1 x_2, x_2^2]$.
+
+\subsection{Visual Comparison}
+\begin{center}
+\begin{tikzpicture}[scale=0.82]
+  \draw[thick,->] (0,0) -- (10.5,0) node[right] {$x$};
+  \draw[thick,->] (0,0) -- (0,5.5) node[above] {$y$};
+  \draw[black!40, thick, dashed, domain=0.2:10, samples=80] plot (\x, {2 + 1.8*sin(\x*40)});
+  \node[black!50, font=\small] at (8.5,5) {True relationship};
+  \draw[primary, thick, domain=0.2:10, samples=2] plot (\x, {1.5 + 0.2*\x});
+  \node[primary, font=\small, right] at (10,3.7) {Linear};
+  \draw[accent, very thick]
+    (0.2,2.3) -- (2.5,2.3)
+    (2.5,3.7) -- (5.0,3.7)
+    (5.0,1.8) -- (7.5,1.8)
+    (7.5,3.2) -- (10,3.2);
+  \draw[accent, dashed, thin] (2.5,0) -- (2.5,4.2);
+  \draw[accent, dashed, thin] (5.0,0) -- (5.0,4.2);
+  \draw[accent, dashed, thin] (7.5,0) -- (7.5,4.2);
+  \node[accent, font=\small, right] at (10,2.5) {Binning};
+  \draw[secondary, very thick, domain=0.2:10, samples=80] plot (\x, {2.0 + 1.4*sin(\x*40)});
+  \node[secondary, font=\small, right] at (10,1.2) {Polynomial};
+\end{tikzpicture}
+\end{center}
+
+\section{Feature Selection}
+
+Three progressively more thorough methods:
+
+\begin{center}
+\begin{tabular}{lp{4cm}p{4cm}}
+\toprule
+\textbf{Method} & \textbf{How It Works} & \textbf{Trade-off} \\
+\midrule
+\textbf{Univariate} (SelectKBest) & Tests each feature independently (ANOVA, mutual info) & Fast; ignores interactions \\
+\textbf{Model-Based} (SelectFromModel) & Uses model importances (RF, L1) & Captures interactions; model-dependent \\
+\textbf{RFE} & Iteratively removes weakest features & Most thorough; expensive \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{lstlisting}
+from sklearn.feature_selection import SelectKBest, f_classif
+from sklearn.feature_selection import SelectFromModel
+from sklearn.ensemble import RandomForestClassifier
+
+sel_uni = SelectKBest(score_func=f_classif, k=20)
+sel_model = SelectFromModel(
+    RandomForestClassifier(n_estimators=100), threshold='median')
+\end{lstlisting}
+
+\section{Feature Transformations}
+
+Power transforms reshape skewed distributions toward normality.
+
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Transform} & \textbf{Zeros?} & \textbf{Negatives?} & \textbf{Learns $\lambda$?} \\
+\midrule
+$\log(x)$ & No & No & No \\
+$\log(1 + x)$ & Yes & No & No \\
+Box-Cox & No & No & Yes \\
+Yeo-Johnson & Yes & Yes & Yes \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{tipbox}[Default Choice]
+Use \textbf{Yeo-Johnson} as the default for mixed or unknown data. Use \textbf{Box-Cox} when data is strictly positive.
+\end{tipbox}
+
+\section{Quick Reference}
+
+\begin{center}
+\small
+\begin{tabular}{p{3.5cm}p{4cm}p{4.5cm}}
+\toprule
+\textbf{Technique} & \textbf{Use When} & \textbf{Watch Out For} \\
+\midrule
+One-Hot Encoding & Nominal categories, linear models & Feature explosion \\
+Ordinal Encoding & Ordered categories, trees & Spurious ordering \\
+Binning & Threshold effects & Loss of info \\
+Polynomial Features & Smooth nonlinearity, few features & Combinatorial explosion \\
+Univariate Selection & Quick baseline filtering & Ignores interactions \\
+Model-Based Selection & Interaction-aware filtering & Model-dependent \\
+Yeo-Johnson & Mixed distributions & Less interpretable \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{notebox}[Tree-Based Models]
+Random Forests, Gradient Boosting, XGBoost are largely invariant to scaling, binning, and polynomial expansion. Feature engineering primarily benefits \textbf{linear models}, \textbf{SVMs}, and \textbf{neural networks}.
+\end{notebox}
+
+\vfill
+\begin{center}
+\small\textcolor{gray}{Detailed guides in subfolders: \texttt{categorical/} $\cdot$ \texttt{binning\_polynomials/} $\cdot$ \texttt{feature\_selection/} $\cdot$ \texttt{transformations/}}
+\end{center}
+
+\end{document}

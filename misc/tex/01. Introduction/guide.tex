@@ -1,0 +1,172 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes,arrows.meta,positioning,calc,decorations.pathreplacing}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage{hyperref}
+
+\definecolor{primary}{HTML}{1565C0}
+\definecolor{secondary}{HTML}{2E7D32}
+\definecolor{accent}{HTML}{E65100}
+\definecolor{codebg}{HTML}{F5F5F5}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebg},
+  keywordstyle=\color{primary}\bfseries,
+  stringstyle=\color{secondary},
+  commentstyle=\color{gray}\itshape,
+  frame=single,
+  rulecolor=\color{gray!30},
+  breaklines=true,
+  showstringspaces=false,
+}
+
+\newtcolorbox{tipbox}[1][Tip]{colback=green!5,colframe=secondary,title=#1}
+\newtcolorbox{warnbox}[1][Warning]{colback=orange!5,colframe=accent,title=#1}
+\newtcolorbox{notebox}[1][Note]{colback=blue!5,colframe=primary,title=#1}
+
+\tikzset{
+  block/.style={rectangle,draw=primary,fill=primary!10,rounded corners,minimum height=0.8cm,minimum width=2cm,font=\small\sffamily},
+  arrow/.style={-{Stealth[length=5pt]},thick,primary},
+}
+
+\title{\textcolor{primary}{\textbf{Introduction to Machine Learning}}}
+\author{Machine Learning Notes}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{What is Machine Learning?}
+
+Machine Learning (ML) is a branch of artificial intelligence that enables computers to learn patterns from data without being explicitly programmed. Instead of writing rules, we provide data and let algorithms discover the underlying structure.
+
+\begin{notebox}[Definition]
+Machine Learning is the science of getting computers to act without being explicitly programmed. -- Andrew Ng
+\end{notebox}
+
+\section{Types of Machine Learning}
+
+\begin{center}
+\begin{tikzpicture}[
+    level 1/.style={sibling distance=5cm, level distance=1.5cm},
+    level 2/.style={sibling distance=2.5cm, level distance=1.5cm},
+    every node/.style={block, text width=2.2cm, align=center}
+]
+\node {Machine Learning}
+    child {node {Supervised Learning}
+        child {node[text width=2cm] {Classification}}
+        child {node[text width=2cm] {Regression}}
+    }
+    child {node {Unsupervised Learning}
+        child {node[text width=2cm] {Clustering}}
+        child {node[text width=2cm] {Dimensionality Reduction}}
+    };
+\end{tikzpicture}
+\end{center}
+
+\subsection{Supervised Learning}
+Learn from labeled data (input-output pairs):
+\begin{itemize}[noitemsep]
+    \item \textbf{Classification}: Predict discrete categories (spam/not spam)
+    \item \textbf{Regression}: Predict continuous values (house prices)
+\end{itemize}
+
+\subsection{Unsupervised Learning}
+Find patterns in unlabeled data:
+\begin{itemize}[noitemsep]
+    \item \textbf{Clustering}: Group similar data points
+    \item \textbf{Dimensionality Reduction}: Compress features while preserving information
+\end{itemize}
+
+\section{The scikit-learn API Workflow}
+
+\begin{center}
+\begin{tikzpicture}[node distance=0.8cm]
+    \node[block, fill=secondary!20, draw=secondary] (data) {Load Data};
+    \node[block, right=of data] (split) {Train/Test Split};
+    \node[block, right=of split] (model) {Create Model};
+    \node[block, below=of model] (fit) {Fit (Train)};
+    \node[block, left=of fit] (predict) {Predict};
+    \node[block, left=of predict, fill=accent!20, draw=accent] (eval) {Evaluate};
+
+    \draw[arrow] (data) -- (split);
+    \draw[arrow] (split) -- (model);
+    \draw[arrow] (model) -- (fit);
+    \draw[arrow] (fit) -- (predict);
+    \draw[arrow] (predict) -- (eval);
+\end{tikzpicture}
+\end{center}
+
+\begin{tipbox}[scikit-learn Estimator API]
+All models follow the same pattern:
+\begin{itemize}[noitemsep]
+    \item \texttt{model.fit(X\_train, y\_train)} -- Train the model
+    \item \texttt{model.predict(X\_test)} -- Make predictions
+    \item \texttt{model.score(X\_test, y\_test)} -- Evaluate accuracy
+\end{itemize}
+\end{tipbox}
+
+\section{Example: Iris Classification}
+
+\begin{lstlisting}
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.neighbors import KNeighborsClassifier
+
+# Load the famous Iris dataset
+iris = load_iris()
+X, y = iris.data, iris.target
+
+# Split into training and test sets
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.25, random_state=42
+)
+
+# Create and train the model
+knn = KNeighborsClassifier(n_neighbors=3)
+knn.fit(X_train, y_train)
+
+# Evaluate on test set
+accuracy = knn.score(X_test, y_test)
+print(f"Test accuracy: {accuracy:.2f}")  # ~0.97
+\end{lstlisting}
+
+\begin{warnbox}[Common Pitfall]
+Never evaluate your model on training data! Always use a separate test set to get an unbiased estimate of performance. Data leakage leads to overly optimistic results.
+\end{warnbox}
+
+\section{Key Concepts}
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Term} & \textbf{Description} \\
+\midrule
+Features (X) & Input variables used for prediction \\
+Target (y) & Output variable we want to predict \\
+Training set & Data used to learn the model \\
+Test set & Data used to evaluate performance \\
+Overfitting & Model memorizes training data, fails on new data \\
+Underfitting & Model too simple to capture patterns \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{tipbox}
+Start with simple models (linear, k-NN) before trying complex ones. Often simpler models generalize better and are easier to interpret.
+\end{tipbox}
+
+\end{document}

@@ -1,0 +1,223 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes,arrows.meta,positioning,calc,decorations.pathreplacing}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage{hyperref}
+
+\definecolor{primary}{HTML}{1565C0}
+\definecolor{secondary}{HTML}{2E7D32}
+\definecolor{accent}{HTML}{E65100}
+\definecolor{codebg}{HTML}{F5F5F5}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebg},
+  keywordstyle=\color{primary}\bfseries,
+  stringstyle=\color{secondary},
+  commentstyle=\color{gray}\itshape,
+  frame=single,
+  rulecolor=\color{gray!30},
+  breaklines=true,
+  showstringspaces=false,
+}
+
+\newtcolorbox{tipbox}[1][Tip]{colback=green!5,colframe=secondary,title=#1}
+\newtcolorbox{warnbox}[1][Warning]{colback=orange!5,colframe=accent,title=#1}
+\newtcolorbox{notebox}[1][Note]{colback=blue!5,colframe=primary,title=#1}
+
+\tikzset{
+  block/.style={rectangle,draw=primary,fill=primary!10,rounded corners,minimum height=0.8cm,minimum width=2cm,font=\small\sffamily},
+  arrow/.style={-{Stealth[length=5pt]},thick,primary},
+}
+
+\title{\textcolor{primary}{\textbf{Ensemble Methods}}}
+\author{Machine Learning Notes}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+
+Ensemble methods combine multiple models to produce better predictions than any single model. The key insight: diverse models make different errors, and combining them cancels out individual mistakes.
+
+\begin{notebox}[The Wisdom of Crowds]
+Just as a crowd's average guess can be more accurate than any individual's, combining many ``weak'' models often outperforms a single ``strong'' model.
+\end{notebox}
+
+\section{Bagging vs Boosting}
+
+\begin{center}
+\begin{tikzpicture}[scale=0.85]
+    % Bagging side
+    \begin{scope}[shift={(-4.5,0)}]
+        \node[font=\bfseries\large, secondary] at (0,3.5) {Bagging};
+        \node[font=\small] at (0,3) {(Parallel)};
+
+        % Data samples
+        \foreach \i in {0,1,2} {
+            \node[block, minimum width=1.3cm, fill=secondary!20, draw=secondary] (d\i) at ({\i*1.5-1.5},1.5) {\tiny Sample \i};
+        }
+
+        % Trees
+        \foreach \i in {0,1,2} {
+            \node[block, minimum width=1.3cm] (t\i) at ({\i*1.5-1.5},0) {\tiny Tree \i};
+            \draw[arrow, secondary] (d\i) -- (t\i);
+        }
+
+        % Combine
+        \node[block, fill=secondary!30, draw=secondary] (vote) at (0,-1.5) {Vote/Average};
+        \foreach \i in {0,1,2} {
+            \draw[arrow, secondary] (t\i) -- (vote);
+        }
+    \end{scope}
+
+    % Boosting side
+    \begin{scope}[shift={(4.5,0)}]
+        \node[font=\bfseries\large, accent] at (0,3.5) {Boosting};
+        \node[font=\small] at (0,3) {(Sequential)};
+
+        % Sequential trees
+        \node[block, minimum width=1.3cm, fill=accent!20, draw=accent] (b0) at (-1.5,1.5) {\tiny Tree 0};
+        \node[block, minimum width=1.3cm, fill=accent!20, draw=accent] (b1) at (0,1.5) {\tiny Tree 1};
+        \node[block, minimum width=1.3cm, fill=accent!20, draw=accent] (b2) at (1.5,1.5) {\tiny Tree 2};
+
+        \draw[arrow, accent] (b0) -- (b1) node[midway, above, font=\tiny] {errors};
+        \draw[arrow, accent] (b1) -- (b2) node[midway, above, font=\tiny] {errors};
+
+        % Weights
+        \node[block, minimum width=1.3cm] (w0) at (-1.5,0) {\tiny $\alpha_0$};
+        \node[block, minimum width=1.3cm] (w1) at (0,0) {\tiny $\alpha_1$};
+        \node[block, minimum width=1.3cm] (w2) at (1.5,0) {\tiny $\alpha_2$};
+
+        \draw[arrow, accent] (b0) -- (w0);
+        \draw[arrow, accent] (b1) -- (w1);
+        \draw[arrow, accent] (b2) -- (w2);
+
+        % Combine
+        \node[block, fill=accent!30, draw=accent] (sum) at (0,-1.5) {Weighted Sum};
+        \foreach \i in {0,1,2} {
+            \draw[arrow, accent] (w\i) -- (sum);
+        }
+    \end{scope}
+\end{tikzpicture}
+\end{center}
+
+\section{Random Forest vs Gradient Boosting}
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Aspect} & \textbf{Random Forest} & \textbf{Gradient Boosting} \\
+\midrule
+Strategy & Bagging + random features & Sequential error correction \\
+Training & Parallel (fast) & Sequential (slower) \\
+Overfitting & Resistant & Can overfit easily \\
+Tuning & Few parameters & More parameters \\
+Key params & \texttt{n\_estimators}, \texttt{max\_features} & \texttt{n\_estimators}, \texttt{learning\_rate} \\
+Performance & Good baseline & Often best accuracy \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Random Forest}
+
+\begin{lstlisting}
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split
+
+cancer = load_breast_cancer()
+X_train, X_test, y_train, y_test = train_test_split(
+    cancer.data, cancer.target, random_state=42
+)
+
+rf = RandomForestClassifier(
+    n_estimators=100,       # Number of trees
+    max_features='sqrt',    # Features per split
+    max_depth=None,         # Full trees
+    n_jobs=-1,              # Use all cores
+    random_state=42
+)
+rf.fit(X_train, y_train)
+
+print(f"Train: {rf.score(X_train, y_train):.3f}")
+print(f"Test:  {rf.score(X_test, y_test):.3f}")
+\end{lstlisting}
+
+\begin{tipbox}[Random Forest Tips]
+\begin{itemize}[noitemsep]
+    \item More trees rarely hurts (just slower)
+    \item \texttt{max\_features='sqrt'} for classification, \texttt{'log2'} or \texttt{None} for regression
+    \item No need for feature scaling or extensive tuning
+\end{itemize}
+\end{tipbox}
+
+\section{Gradient Boosting}
+
+\begin{lstlisting}
+from sklearn.ensemble import GradientBoostingClassifier
+
+gb = GradientBoostingClassifier(
+    n_estimators=100,      # Number of boosting stages
+    learning_rate=0.1,     # Shrinkage (lower = more trees needed)
+    max_depth=3,           # Shallow trees (typical: 1-5)
+    random_state=42
+)
+gb.fit(X_train, y_train)
+
+print(f"Train: {gb.score(X_train, y_train):.3f}")
+print(f"Test:  {gb.score(X_test, y_test):.3f}")
+\end{lstlisting}
+
+\begin{warnbox}[Gradient Boosting Tuning]
+\begin{itemize}[noitemsep]
+    \item \textbf{learning\_rate} and \textbf{n\_estimators}: Trade-off. Lower rate needs more trees.
+    \item \textbf{max\_depth}: Keep shallow (3-5). Deep trees overfit.
+    \item Use early stopping with validation set to find optimal \texttt{n\_estimators}.
+\end{itemize}
+\end{warnbox}
+
+\section{Modern Alternatives: XGBoost, LightGBM, CatBoost}
+
+\begin{lstlisting}
+# XGBoost - often top performer in competitions
+from xgboost import XGBClassifier
+
+xgb = XGBClassifier(
+    n_estimators=100,
+    learning_rate=0.1,
+    max_depth=3,
+    use_label_encoder=False,
+    eval_metric='logloss'
+)
+xgb.fit(X_train, y_train)
+
+# LightGBM - fast for large datasets
+from lightgbm import LGBMClassifier
+
+lgb = LGBMClassifier(n_estimators=100, learning_rate=0.1)
+lgb.fit(X_train, y_train)
+\end{lstlisting}
+
+\begin{notebox}[When to Use Which]
+\begin{itemize}[noitemsep]
+    \item \textbf{Random Forest}: Quick baseline, minimal tuning, interpretable
+    \item \textbf{Gradient Boosting}: When accuracy matters most
+    \item \textbf{XGBoost/LightGBM}: Large datasets, competitions, production
+\end{itemize}
+\end{notebox}
+
+\end{document}

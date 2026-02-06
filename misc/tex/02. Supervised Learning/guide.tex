@@ -1,0 +1,259 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes,arrows.meta,positioning,calc,decorations.pathreplacing}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage{hyperref}
+
+\definecolor{primary}{HTML}{1565C0}
+\definecolor{secondary}{HTML}{2E7D32}
+\definecolor{accent}{HTML}{E65100}
+\definecolor{codebg}{HTML}{F5F5F5}
+
+\newtcolorbox{tipbox}[1][Tip]{colback=green!5,colframe=secondary,title=#1}
+\newtcolorbox{warnbox}[1][Warning]{colback=orange!5,colframe=accent,title=#1}
+\newtcolorbox{notebox}[1][Note]{colback=blue!5,colframe=primary,title=#1}
+
+\hypersetup{colorlinks=true,linkcolor=primary,urlcolor=primary}
+
+\title{
+  \vspace{-1.5cm}
+  {\color{primary}\rule{\linewidth}{2pt}}\\[0.4cm]
+  {\Huge\bfseries\color{primary} Chapter 2: Supervised Learning}\\[0.2cm]
+  {\Large\color{gray} A Comprehensive Overview of Algorithms and Concepts}\\[0.3cm]
+  {\color{primary}\rule{\linewidth}{2pt}}
+}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+\vspace{-1cm}
+\tableofcontents
+\vspace{0.5cm}
+
+\section{Introduction to Supervised Learning}
+
+Supervised learning is the most widely used form of machine learning. Given a dataset of \emph{input--output pairs} $\{(\mathbf{x}_i, y_i)\}_{i=1}^{n}$, learn a function $f$ such that $f(\mathbf{x}) \approx y$ for unseen inputs.
+
+\subsection{Classification vs.\ Regression}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Classification} --- target $y$ is a \emph{discrete category} (spam/not-spam, digit 0--9).
+  \item \textbf{Regression} --- target $y$ is a \emph{continuous quantity} (house price, temperature).
+\end{itemize}
+
+\begin{notebox}[Key Insight]
+Most algorithms handle \emph{both} tasks with minor modifications. Linear regression becomes logistic regression with a sigmoid. Decision trees split on Gini for classification and MSE for regression.
+\end{notebox}
+
+\subsection{The Supervised Learning Workflow}
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Data collection and preprocessing}
+  \item \textbf{Train/test split}
+  \item \textbf{Model selection} and hyperparameter configuration
+  \item \textbf{Training} --- fit on training data
+  \item \textbf{Evaluation} --- measure on held-out test set
+  \item \textbf{Iteration} --- refine features, tune, try alternatives
+\end{enumerate}
+
+\section{Algorithm Overview}
+
+\subsection{$k$-Nearest Neighbors (KNN)}
+Find the $k$ closest training examples and take a majority vote (classification) or average (regression). No explicit training phase --- the training set \emph{is} the model.
+
+\textbf{Key properties:} Instance-based; sensitive to distance metric and scaling; prediction time grows with dataset size.
+
+\subsection{Linear Models}
+Predict via $\hat{y} = \mathbf{w}^\top \mathbf{x} + b$. Variants: Ridge ($L_2$), Lasso ($L_1$), Logistic Regression, Linear SVMs.
+
+\textbf{Key properties:} Fast; interpretable coefficients; strong baseline for high-dimensional data.
+
+\subsection{Naive Bayes}
+Apply Bayes' theorem with conditional independence: $P(y \mid \mathbf{x}) \propto P(y)\prod_{j} P(x_j \mid y)$.
+
+\textbf{Key properties:} Extremely fast; scales to high dimensions; effective for text classification.
+
+\subsection{Decision Trees}
+Recursively partition feature space by choosing the best feature and threshold at each node.
+
+\textbf{Key properties:} Highly interpretable; handles mixed types; prone to overfitting; foundation for ensembles.
+
+\subsection{Ensemble Methods}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Bagging} (Random Forests) --- independent models on bootstrap samples, reduces variance.
+  \item \textbf{Boosting} (Gradient Boosted Trees) --- sequential models correcting errors, reduces bias.
+\end{itemize}
+
+\subsection{Support Vector Machines (SVMs)}
+Find the maximum-margin hyperplane. The kernel trick enables nonlinear boundaries.
+
+\textbf{Key properties:} Effective in high dimensions; kernel choice is critical; doesn't scale to very large datasets.
+
+\subsection{Neural Networks (MLPs)}
+Layers of neurons with nonlinear activations that can approximate arbitrarily complex functions.
+
+\textbf{Key properties:} Extremely flexible; require large data and careful tuning; foundation for deep learning.
+
+\section{Algorithm Comparison}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Algorithm} & \textbf{Task} & \textbf{Train} & \textbf{Predict} & \textbf{Interpret.} & \textbf{Scale Req.} & \textbf{Overfit} \\
+\midrule
+KNN & Both & None & Slow & Medium & Yes & Low--Med \\
+Linear Models & Both & Fast & Fast & High & Yes & Low \\
+Naive Bayes & Classif. & Fast & Fast & Medium & No & Low \\
+Decision Trees & Both & Fast & Fast & High & No & High \\
+Ensembles & Both & Medium & Medium & Low & No & Low--Med \\
+SVMs & Both & Slow & Medium & Low & Yes & Low--Med \\
+Neural Nets & Both & Slow & Fast & Low & Yes & High \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{tipbox}[Practical Guidance]
+Start with a \textbf{linear model} (fast baseline), then try a \textbf{Random Forest} (strong with minimal tuning). Only reach for SVMs or neural networks when simpler models plateau.
+\end{tipbox}
+
+\section{Choosing the Right Algorithm}
+
+\begin{center}
+\begin{tikzpicture}[
+  node distance=0.8cm and 1.2cm,
+  decision/.style={diamond, draw=primary, thick, fill=primary!8, text width=2.2cm, align=center, inner sep=1pt, font=\footnotesize},
+  block/.style={rectangle, draw=secondary, thick, fill=secondary!8, rounded corners, text width=2.4cm, align=center, minimum height=0.8cm, font=\footnotesize\bfseries},
+  start/.style={rectangle, draw=accent, thick, fill=accent!10, rounded corners, text width=2.8cm, align=center, minimum height=0.8cm, font=\footnotesize\bfseries},
+  line/.style={draw, thick, -{Stealth[length=5pt]}},
+  label/.style={font=\scriptsize\itshape, text=gray!70!black},
+]
+\node[start] (start) {Start: New\\supervised problem};
+\node[decision, below=0.7cm of start] (size) {Large dataset?\\($n > 100$k)};
+\node[decision, below left=0.9cm and 1.8cm of size] (interp1) {Need\\interpretability?};
+\node[block, below left=0.8cm and 0.4cm of interp1] (gbt) {Gradient\\Boosted Trees};
+\node[block, below right=0.8cm and 0.4cm of interp1] (nn) {Neural\\Networks};
+\node[decision, below right=0.9cm and 1.8cm of size] (dim) {High\\dimensional?};
+\node[decision, below left=0.8cm and 0.2cm of dim] (text) {Text or\\sparse data?};
+\node[block, below left=0.7cm and 0.0cm of text] (nb) {Naive Bayes /\\Linear Models};
+\node[block, below right=0.7cm and 0.0cm of text] (svm) {SVM /\\Linear Models};
+\node[decision, below right=0.8cm and 0.2cm of dim] (interp2) {Need\\interpretability?};
+\node[block, below left=0.7cm and 0.0cm of interp2] (dt) {Decision\\Trees};
+\node[block, below right=0.7cm and 0.0cm of interp2] (rf) {Random\\Forest / KNN};
+\path[line] (start) -- (size);
+\path[line] (size) -| node[label, above left, pos=0.25] {Yes} (interp1);
+\path[line] (size) -| node[label, above right, pos=0.25] {No} (dim);
+\path[line] (interp1) -| node[label, above left, pos=0.3] {Yes} (gbt);
+\path[line] (interp1) -| node[label, above right, pos=0.3] {No} (nn);
+\path[line] (dim) -| node[label, above left, pos=0.3] {Yes} (text);
+\path[line] (dim) -| node[label, above right, pos=0.3] {No} (interp2);
+\path[line] (text) -| node[label, above left, pos=0.3] {Yes} (nb);
+\path[line] (text) -| node[label, above right, pos=0.3] {No} (svm);
+\path[line] (interp2) -| node[label, above left, pos=0.3] {Yes} (dt);
+\path[line] (interp2) -| node[label, above right, pos=0.3] {No} (rf);
+\end{tikzpicture}
+\end{center}
+
+\begin{warnbox}[No Universal Best Algorithm]
+The \emph{No Free Lunch Theorem} states that no single algorithm is best across all problems. Always validate with cross-validation on \emph{your} specific dataset.
+\end{warnbox}
+
+\section{The Bias--Variance Tradeoff}
+
+Every model's prediction error decomposes as:
+\[
+  \underbrace{\mathbb{E}\bigl[(y - \hat{f}(\mathbf{x}))^2\bigr]}_{\text{Total Error}}
+  \;=\;
+  \underbrace{\bigl(\text{Bias}[\hat{f}(\mathbf{x})]\bigr)^2}_{\text{Bias}^2}
+  \;+\;
+  \underbrace{\text{Var}[\hat{f}(\mathbf{x})]}_{\text{Variance}}
+  \;+\;
+  \underbrace{\sigma^2}_{\text{Irreducible}}
+\]
+
+\begin{center}
+\begin{tikzpicture}[scale=1.0]
+  \draw[-{Stealth}, thick] (0,0) -- (10,0) node[below, font=\small] {Model Complexity};
+  \draw[-{Stealth}, thick] (0,0) -- (0,5.5) node[above, rotate=90, anchor=south, font=\small] {Error};
+  \draw[dashed, gray, thick] (0.5,0.8) -- (9.5,0.8) node[right, font=\scriptsize, text=gray] {Irreducible};
+  \draw[very thick, color=primary, smooth] plot[domain=0.8:9.2, samples=50] (\x, {0.8 + 4.0*exp(-0.45*(\x-0.5))}) node[right, font=\scriptsize, text=primary] {Bias$^2$};
+  \draw[very thick, color=secondary, smooth] plot[domain=0.8:9.2, samples=50] (\x, {0.8 + 0.003*(\x-0.5)^3}) node[right, font=\scriptsize, text=secondary] {Variance};
+  \draw[very thick, color=accent, smooth] plot[domain=0.8:9.2, samples=50] (\x, {0.8 + 4.0*exp(-0.45*(\x-0.5)) + 0.003*(\x-0.5)^3}) node[right, font=\scriptsize, text=accent] {Total};
+  \pgfmathsetmacro{\optx}{4.0}
+  \pgfmathsetmacro{\opty}{0.8 + 4.0*exp(-0.45*(\optx-0.5)) + 0.003*(\optx-0.5)^3}
+  \draw[thick, dashed, gray!60] (\optx, 0) -- (\optx, \opty);
+  \fill[accent] (\optx, \opty) circle (3pt);
+  \node[below, font=\scriptsize\bfseries, text=accent] at (\optx, -0.15) {Optimal};
+  \draw[decorate, decoration={brace, amplitude=6pt, mirror}, thick, primary] (0.6,-0.5) -- (3.5,-0.5) node[midway, below=8pt, font=\scriptsize\bfseries, text=primary] {Underfitting};
+  \draw[decorate, decoration={brace, amplitude=6pt, mirror}, thick, secondary] (5.0,-0.5) -- (9.3,-0.5) node[midway, below=8pt, font=\scriptsize\bfseries, text=secondary] {Overfitting};
+  \node[font=\tiny, text=gray, rotate=45, anchor=west] at (1.0, -1.2) {Linear Models};
+  \node[font=\tiny, text=gray, rotate=45, anchor=west] at (2.5, -1.2) {Naive Bayes};
+  \node[font=\tiny, text=gray, rotate=45, anchor=west] at (4.0, -1.2) {KNN / SVM};
+  \node[font=\tiny, text=gray, rotate=45, anchor=west] at (5.8, -1.2) {Random Forests};
+  \node[font=\tiny, text=gray, rotate=45, anchor=west] at (7.5, -1.2) {Deep Neural Nets};
+\end{tikzpicture}
+\end{center}
+
+\begin{notebox}[Where Each Algorithm Falls]
+\textbf{High bias, low variance:} Linear models, Naive Bayes --- stable but potentially inaccurate.\\[3pt]
+\textbf{Low bias, high variance:} Deep trees, KNN with small $k$, large NNs --- flexible but prone to overfitting.\\[3pt]
+\textbf{Balanced:} Ensembles (Random Forests, Gradient Boosting) explicitly manage the tradeoff.
+\end{notebox}
+
+\section{Model Uncertainty}
+
+A prediction alone is often not enough --- we need to know \emph{how confident} the model is.
+
+\subsection{Types of Uncertainty}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Aleatoric} --- inherent data noise. Cannot be reduced.
+  \item \textbf{Epistemic} --- limited knowledge. Can be reduced with more data or better models.
+\end{itemize}
+
+\subsection{Uncertainty in Scikit-learn}
+\begin{enumerate}[leftmargin=*]
+  \item \texttt{predict\_proba()} --- calibrated class probabilities (Logistic Regression, RF, GBT, NB).
+  \item \texttt{decision\_function()} --- signed distance to boundary (SVMs, linear models).
+\end{enumerate}
+
+\begin{tipbox}[Calibration]
+Raw probabilities may not be well-calibrated. Use \textbf{calibration curves} and \emph{Platt scaling} or \emph{isotonic regression} to improve calibration before relying on predicted probabilities.
+\end{tipbox}
+
+\section{Summary}
+
+\renewcommand{\arraystretch}{1.3}
+\begin{center}
+\begin{tabular}{@{}p{3.0cm}p{11cm}@{}}
+  \toprule
+  \textbf{Algorithm} & \textbf{Best suited for} \\
+  \midrule
+  KNN & Quick prototyping on small datasets; local structure matters. \\
+  Linear Models & First baseline; high-dimensional/sparse data; interpretability. \\
+  Naive Bayes & Text classification; very fast training; small datasets. \\
+  Decision Trees & Full interpretability; building block for ensembles. \\
+  Ensembles & General-purpose high performance on tabular data. \\
+  SVMs & Medium datasets with clear margins; kernel methods. \\
+  Neural Networks & Very large datasets; complex nonlinear patterns. \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\begin{notebox}[What to Study Next]
+Dive into the individual guides in each subfolder: \texttt{knn/}, \texttt{linear\_models/}, \texttt{naive\_bayes/}, \texttt{decision\_trees/}, \texttt{ensembles/}, \texttt{svm/}, \texttt{neural\_networks/}, \texttt{uncertainty/}.
+\end{notebox}
+
+\end{document}

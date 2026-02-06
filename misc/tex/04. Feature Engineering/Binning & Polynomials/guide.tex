@@ -1,0 +1,225 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes,arrows.meta,positioning,calc,decorations.pathreplacing}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage{hyperref}
+
+\definecolor{primary}{HTML}{1565C0}
+\definecolor{secondary}{HTML}{2E7D32}
+\definecolor{accent}{HTML}{E65100}
+\definecolor{codebg}{HTML}{F5F5F5}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebg},
+  keywordstyle=\color{primary}\bfseries,
+  stringstyle=\color{secondary},
+  commentstyle=\color{gray}\itshape,
+  frame=single,
+  rulecolor=\color{gray!30},
+  breaklines=true,
+  showstringspaces=false,
+}
+
+\newtcolorbox{tipbox}[1][Tip]{colback=green!5,colframe=secondary,title=#1}
+\newtcolorbox{warnbox}[1][Warning]{colback=orange!5,colframe=accent,title=#1}
+\newtcolorbox{notebox}[1][Note]{colback=blue!5,colframe=primary,title=#1}
+
+\tikzset{
+  block/.style={rectangle,draw=primary,fill=primary!10,rounded corners,minimum height=0.8cm,minimum width=2cm,font=\small\sffamily},
+  arrow/.style={-{Stealth[length=5pt]},thick,primary},
+}
+
+\title{\textcolor{primary}{\textbf{Binning \& Polynomial Features}}\\\large Transforming Continuous Features}
+\author{Machine Learning Notes}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+Linear models can only learn linear relationships. To capture nonlinear patterns, we can transform features using \textbf{binning} (discretization) or \textbf{polynomial expansion}. These techniques allow simple models to fit complex data.
+
+\section{Polynomial Features}
+
+\subsection{Feature Expansion Concept}
+
+\begin{center}
+\begin{tikzpicture}[node distance=0.8cm]
+  % Input
+  \node[block, minimum width=2.5cm] (input) {Input: $[x_1, x_2]$};
+
+  % Arrow
+  \node[block, right=1.5cm of input, fill=secondary!20, minimum width=3cm] (poly) {PolynomialFeatures\\degree=2};
+
+  % Output
+  \node[block, right=1.5cm of poly, minimum width=5cm] (output) {$[1, x_1, x_2, x_1^2, x_1 x_2, x_2^2]$};
+
+  \draw[arrow] (input) -- (poly);
+  \draw[arrow] (poly) -- (output);
+
+  % Annotations
+  \node[below=0.3cm of input, font=\small] {2 features};
+  \node[below=0.3cm of output, font=\small] {6 features (with bias)};
+
+  % Degree 3 example
+  \node[below=2cm of poly, text width=10cm, align=center, font=\small] {
+    \textbf{Degree 3:} $[1, x_1, x_2, x_1^2, x_1 x_2, x_2^2, x_1^3, x_1^2 x_2, x_1 x_2^2, x_2^3]$\\[0.2cm]
+    Formula: $\binom{n + d}{d}$ features for $n$ inputs and degree $d$
+  };
+\end{tikzpicture}
+\end{center}
+
+\subsection{Code Example}
+\begin{lstlisting}
+from sklearn.preprocessing import PolynomialFeatures
+import numpy as np
+
+X = np.array([[2, 3], [4, 5]])
+
+# Degree 2 polynomial features
+poly = PolynomialFeatures(degree=2, include_bias=False)
+X_poly = poly.fit_transform(X)
+
+print(poly.get_feature_names_out())
+# ['x0', 'x1', 'x0^2', 'x0 x1', 'x1^2']
+
+print(X_poly)
+# [[ 2.  3.  4.  6.  9.]
+#  [ 4.  5. 16. 20. 25.]]
+\end{lstlisting}
+
+\begin{warnbox}[Feature Explosion]
+Polynomial features grow combinatorially! With 100 features and degree 2, you get 5,151 features. Use \texttt{interaction\_only=True} to limit to interactions without powers.
+\end{warnbox}
+
+\section{Binning (Discretization)}
+
+\subsection{KBinsDiscretizer Strategies}
+
+\begin{center}
+\begin{tikzpicture}
+  % Draw axis
+  \draw[thick,->] (0,0) -- (10,0) node[right] {$x$};
+
+  % Data points (clustered)
+  \foreach \x in {0.5,0.8,1.2,1.5,3,3.2,3.5,7,7.5,8,8.5,9} {
+    \fill[primary] (\x,0.3) circle (2pt);
+  }
+
+  % Uniform binning
+  \node[left] at (0,1.5) {\textbf{Uniform}};
+  \draw[accent,thick] (0,1.2) -- (0,1.8);
+  \draw[accent,thick] (3.33,1.2) -- (3.33,1.8);
+  \draw[accent,thick] (6.66,1.2) -- (6.66,1.8);
+  \draw[accent,thick] (10,1.2) -- (10,1.8);
+  \draw[accent] (0,1.5) -- (10,1.5);
+  \node[above,font=\tiny] at (1.66,1.5) {Bin 0};
+  \node[above,font=\tiny] at (5,1.5) {Bin 1};
+  \node[above,font=\tiny] at (8.33,1.5) {Bin 2};
+
+  % Quantile binning
+  \node[left] at (0,2.8) {\textbf{Quantile}};
+  \draw[secondary,thick] (0,2.5) -- (0,3.1);
+  \draw[secondary,thick] (1.5,2.5) -- (1.5,3.1);
+  \draw[secondary,thick] (3.5,2.5) -- (3.5,3.1);
+  \draw[secondary,thick] (10,2.5) -- (10,3.1);
+  \draw[secondary] (0,2.8) -- (10,2.8);
+  \node[above,font=\tiny] at (0.75,2.8) {4 pts};
+  \node[above,font=\tiny] at (2.5,2.8) {4 pts};
+  \node[above,font=\tiny] at (6.75,2.8) {4 pts};
+
+  % KMeans binning
+  \node[left] at (0,4.1) {\textbf{KMeans}};
+  \draw[primary,thick] (0,3.8) -- (0,4.4);
+  \draw[primary,thick] (2.25,3.8) -- (2.25,4.4);
+  \draw[primary,thick] (5.25,3.8) -- (5.25,4.4);
+  \draw[primary,thick] (10,3.8) -- (10,4.4);
+  \draw[primary] (0,4.1) -- (10,4.1);
+  \node[above,font=\tiny] at (1.1,4.1) {Cluster 0};
+  \node[above,font=\tiny] at (3.75,4.1) {Cluster 1};
+  \node[above,font=\tiny] at (7.6,4.1) {Cluster 2};
+\end{tikzpicture}
+\end{center}
+
+\begin{center}
+\begin{tabular}{lp{8cm}}
+\toprule
+\textbf{Strategy} & \textbf{Description} \\
+\midrule
+\texttt{uniform} & Equal-width bins \\
+\texttt{quantile} & Equal number of samples per bin \\
+\texttt{kmeans} & Bins based on k-means clustering \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Code Example}
+\begin{lstlisting}
+from sklearn.preprocessing import KBinsDiscretizer
+import numpy as np
+
+X = np.array([[1], [2], [3], [4], [10], [11], [12]])
+
+# Quantile binning with one-hot encoding
+kbd = KBinsDiscretizer(n_bins=3, encode='onehot-dense',
+                       strategy='quantile')
+X_binned = kbd.fit_transform(X)
+
+print(kbd.bin_edges_)  # Bin boundaries
+# [array([ 1.,  3.,  10.5, 12.])]
+\end{lstlisting}
+
+\begin{tipbox}[Combining Binning with Linear Models]
+Binning allows linear models to learn step functions. Add polynomial features to binned data for smooth transitions between bins:
+\begin{lstlisting}
+from sklearn.pipeline import make_pipeline
+
+model = make_pipeline(
+    KBinsDiscretizer(n_bins=10, encode='onehot-dense'),
+    LinearRegression()
+)
+\end{lstlisting}
+\end{tipbox}
+
+\section{When to Use What?}
+
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Situation} & \textbf{Polynomials} & \textbf{Binning} \\
+\midrule
+Smooth nonlinear relationships & \checkmark & \\
+Discontinuous/threshold effects & & \checkmark \\
+Few features ($<$10) & \checkmark & \checkmark \\
+Many features ($>$50) & & \checkmark \\
+Tree-based models & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{notebox}
+Tree-based models (Random Forest, XGBoost) naturally handle nonlinear relationships and don't benefit from these transformations. Use them primarily with linear models.
+\end{notebox}
+
+\section{Summary}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Polynomial features} create interaction terms and powers for smooth nonlinearity
+  \item \textbf{Binning} discretizes continuous features for step-function behavior
+  \item Both can dramatically improve linear model performance on nonlinear data
+  \item Watch for feature explosion with high-degree polynomials
+\end{itemize}
+
+\end{document}

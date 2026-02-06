@@ -1,0 +1,206 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes,arrows.meta,positioning,calc,decorations.pathreplacing}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage{hyperref}
+
+\definecolor{primary}{HTML}{1565C0}
+\definecolor{secondary}{HTML}{2E7D32}
+\definecolor{accent}{HTML}{E65100}
+\definecolor{codebg}{HTML}{F5F5F5}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebg},
+  keywordstyle=\color{primary}\bfseries,
+  stringstyle=\color{secondary},
+  commentstyle=\color{gray}\itshape,
+  frame=single,
+  rulecolor=\color{gray!30},
+  breaklines=true,
+  showstringspaces=false,
+}
+
+\newtcolorbox{tipbox}[1][Tip]{colback=green!5,colframe=secondary,title=#1}
+\newtcolorbox{warnbox}[1][Warning]{colback=orange!5,colframe=accent,title=#1}
+\newtcolorbox{notebox}[1][Note]{colback=blue!5,colframe=primary,title=#1}
+
+\tikzset{
+  block/.style={rectangle,draw=primary,fill=primary!10,rounded corners,minimum height=0.8cm,minimum width=2cm,font=\small\sffamily},
+  arrow/.style={-{Stealth[length=5pt]},thick,primary},
+}
+
+\title{\textcolor{primary}{\textbf{Naive Bayes Classifiers}}}
+\author{Machine Learning Notes}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+
+Naive Bayes classifiers are fast, probabilistic classifiers based on Bayes' theorem with a ``naive'' assumption of feature independence. Despite this strong assumption, they work remarkably well in practice, especially for text classification.
+
+\section{Bayes' Theorem}
+
+\begin{center}
+\begin{tikzpicture}[
+    box/.style={rectangle, draw=primary, fill=primary!10, rounded corners, minimum height=1.2cm, minimum width=2.5cm, font=\small, align=center}
+]
+    % Main equation in center
+    \node[font=\Large] at (0,0) {$P(y|X) = \dfrac{P(X|y) \cdot P(y)}{P(X)}$};
+
+    % Annotations
+    \node[box, fill=secondary!15, draw=secondary] (post) at (-4.5, 0) {Posterior\\$P(y|X)$};
+    \node[box, fill=accent!15, draw=accent] (like) at (4.5, 1) {Likelihood\\$P(X|y)$};
+    \node[box] (prior) at (4.5, -1) {Prior\\$P(y)$};
+
+    % Arrows
+    \draw[arrow, secondary] (post) -- (-2.2, 0);
+    \draw[arrow, accent] (like) -- (1.3, 0.4);
+    \draw[arrow, primary] (prior) -- (2.2, -0.3);
+\end{tikzpicture}
+\end{center}
+
+\begin{notebox}[The Naive Assumption]
+Features are assumed to be \textbf{conditionally independent} given the class:
+\[P(x_1, x_2, \ldots, x_n | y) = \prod_{i=1}^{n} P(x_i | y)\]
+This simplifies computation dramatically and often works well in practice.
+\end{notebox}
+
+\section{Naive Bayes Variants}
+
+\begin{center}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Variant} & \textbf{Feature Type} & \textbf{Distribution} & \textbf{Use Case} \\
+\midrule
+GaussianNB & Continuous & Normal & General numeric data \\
+BernoulliNB & Binary & Bernoulli & Binary features, short texts \\
+MultinomialNB & Counts & Multinomial & Text (word counts, TF-IDF) \\
+ComplementNB & Counts & Complement & Imbalanced text data \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Visual: How Gaussian Naive Bayes Works}
+
+\begin{center}
+\begin{tikzpicture}[scale=0.7]
+    % Class 0 distribution
+    \begin{scope}[shift={(-4,0)}]
+        \draw[->] (-2.5,0) -- (2.5,0) node[right] {\tiny $x_1$};
+        \draw[->] (0,0) -- (0,2.5);
+        \draw[secondary, very thick, domain=-2:2, samples=50] plot (\x, {2*exp(-\x*\x)});
+        \node[below, secondary] at (0,-0.3) {Class 0};
+        \draw[dashed] (0,0) -- (0,2);
+        \node[above, font=\tiny] at (0,2) {$\mu_0$};
+    \end{scope}
+
+    % Class 1 distribution
+    \begin{scope}[shift={(4,0)}]
+        \draw[->] (-2.5,0) -- (2.5,0) node[right] {\tiny $x_1$};
+        \draw[->] (0,0) -- (0,2.5);
+        \draw[accent, very thick, domain=-2:2, samples=50] plot (\x, {1.5*exp(-0.5*\x*\x)});
+        \node[below, accent] at (0,-0.3) {Class 1};
+        \draw[dashed] (0,0) -- (0,1.5);
+        \node[above, font=\tiny] at (0,1.5) {$\mu_1$};
+    \end{scope}
+
+    % Arrow
+    \draw[arrow, thick] (0,1) -- (0,1) node[above, font=\small] {Each class modeled by Gaussian};
+\end{tikzpicture}
+\end{center}
+
+\section{Code Examples}
+
+\subsection{Text Classification with MultinomialNB}
+
+\begin{lstlisting}
+from sklearn.naive_bayes import MultinomialNB
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.model_selection import train_test_split
+
+# Sample text data
+texts = ["I love this movie", "Great film!", "Terrible waste of time",
+         "Awful movie", "Fantastic acting", "Boring and slow"]
+labels = [1, 1, 0, 0, 1, 0]  # 1=positive, 0=negative
+
+# Convert text to word counts
+vectorizer = CountVectorizer()
+X = vectorizer.fit_transform(texts)
+
+# Train Naive Bayes
+nb = MultinomialNB(alpha=1.0)  # alpha = Laplace smoothing
+nb.fit(X, labels)
+
+# Predict new text
+new_text = vectorizer.transform(["Amazing performance!"])
+print(nb.predict(new_text))        # [1]
+print(nb.predict_proba(new_text))  # [[0.15, 0.85]]
+\end{lstlisting}
+
+\subsection{GaussianNB for Numeric Data}
+
+\begin{lstlisting}
+from sklearn.naive_bayes import GaussianNB
+from sklearn.datasets import load_iris
+
+iris = load_iris()
+X_train, X_test, y_train, y_test = train_test_split(
+    iris.data, iris.target, random_state=42
+)
+
+gnb = GaussianNB()
+gnb.fit(X_train, y_train)
+print(f"Accuracy: {gnb.score(X_test, y_test):.3f}")
+\end{lstlisting}
+
+\begin{warnbox}[Smoothing Parameter (alpha)]
+For MultinomialNB and BernoulliNB, \texttt{alpha} adds pseudo-counts to prevent zero probabilities. Default is 1.0 (Laplace smoothing). Set \texttt{alpha=0} for no smoothing (risky if features have zero counts).
+\end{warnbox}
+
+\begin{tipbox}[When to Use Naive Bayes]
+\begin{itemize}[noitemsep]
+    \item Text classification (spam, sentiment, topic)
+    \item Very fast training and prediction needed
+    \item Small training datasets
+    \item As a baseline before trying complex models
+\end{itemize}
+\end{tipbox}
+
+\section{Pros and Cons}
+
+\begin{minipage}[t]{0.48\textwidth}
+\textbf{\textcolor{secondary}{Advantages:}}
+\begin{itemize}[noitemsep]
+    \item Extremely fast to train
+    \item Works with small datasets
+    \item Handles high-dimensional data
+    \item Interpretable probabilities
+\end{itemize}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\textbf{\textcolor{accent}{Disadvantages:}}
+\begin{itemize}[noitemsep]
+    \item Independence assumption rarely true
+    \item Probability estimates can be poor
+    \item Cannot learn feature interactions
+    \item Sensitive to irrelevant features
+\end{itemize}
+\end{minipage}
+
+\end{document}
